@@ -148,3 +148,8 @@ main,.legal-page,article{overflow-wrap:anywhere}
 .yt-link{display:inline-flex;align-items:center;gap:7px}
 footer>span{display:inline-flex;align-items:center;flex-wrap:wrap;column-gap:.45em;row-gap:4px;line-height:1.4}
 footer svg{display:block}
+
+.socials{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}
+.soc{display:inline-flex;align-items:center;gap:10px;padding:12px 22px;border:1px solid var(--gold-soft);border-radius:999px;color:var(--ink);text-decoration:none;font-size:.9rem;letter-spacing:.06em;transition:border-color .3s,background .3s,color .3s}
+.soc:hover,.soc:focus-visible{border-color:var(--gold);background:var(--gold);color:#08090b}
+.soc svg{display:block;flex:none}
