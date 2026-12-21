@@ -1,100 +1,270 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="no-js">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Fablemare — Horror Legends From Around the World</title>
-<meta name="description" content="Fablemare retells the world's oldest horror legends as animated stories. Watch on YouTube.">
-<meta property="og:title" content="Fablemare — Horror Legends From Around the World">
-<meta property="og:description" content="Every culture has a monster it warns its children about. Fablemare retells them.">
-<meta property="og:image" content="https://fablemare.com/og.jpg">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Fablemare · Horror legends of the Arabian Gulf, retold</title>
+<meta name="description" content="Fablemare retells the horror legends of the Arabian Gulf as animated films and a free browser game. Watch Umm Al Duwais and Bu Darya, and play Don't Look Back.">
 <link rel="canonical" href="https://fablemare.com/">
-<meta property="og:url" content="https://fablemare.com/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Fablemare">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"Fablemare","alternateName":"Fablemare Studio","url":"https://fablemare.com/","logo":"https://fablemare.com/logo.png","description":"Horror legends from around the world, retold as animated stories.","sameAs":["https://www.youtube.com/@Fablemare","https://www.instagram.com/fablemare/","https://www.tiktok.com/@fablemare.official","https://fablemare.itch.io/dont-look-back"]}</script>
-<meta name="google-site-verification" content="UhAutbGeMOXRkMaTkxcx6C_3_nU8cHAd7k3titkEIqU" />
+<meta property="og:title" content="Fablemare · Horror legends of the Arabian Gulf, retold">
+<meta property="og:description" content="Fablemare retells the horror legends of the Arabian Gulf as animated films and a free browser game. Watch Umm Al Duwais and Bu Darya, and play Don't Look Back.">
+<meta property="og:url" content="https://fablemare.com/">
+<meta property="og:image" content="https://fablemare.com/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#08090b">
-<link rel="icon" href="favicon.png">
-<link rel="preload" href="cardo-bold.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=8">
+<meta name="color-scheme" content="dark">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<link rel="icon" href="/favicon.png">
+<link rel="apple-touch-icon" href="/logo.png">
+<link rel="preload" href="/cardo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css?v=9">
+<meta name="google-site-verification" content="UhAutbGeMOXRkMaTkxcx6C_3_nU8cHAd7k3titkEIqU">
+<link rel="preload" href="/hero-1600.jpg?v=3" as="image">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://fablemare.com/#org", "name": "Fablemare", "alternateName": "Fablemare Studio", "url": "https://fablemare.com/", "logo": "https://fablemare.com/logo.png", "description": "Horror legends of the Arabian Gulf, retold as animated films and playable nights.", "sameAs": ["https://www.youtube.com/@Fablemare", "https://www.instagram.com/fablemare/", "https://www.tiktok.com/@fablemare.official", "https://fablemare.itch.io/dont-look-back"]}, {"@type": "VideoGame", "name": "Don't Look Back", "url": "https://fablemare.com/follow/", "genre": "Horror", "gamePlatform": "Web browser", "applicationCategory": "Game", "operatingSystem": "Any", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "publisher": {"@id": "https://fablemare.com/#org"}}]}</script>
 </head>
 <body>
-<header>
-  <a class="brand" href="/"><img src="logo.png" alt="Fablemare logo">FABLEMARE</a>
-  <nav><a href="#legends">Legends</a><a href="/follow/">Play</a><a href="https://www.youtube.com/@Fablemare">YouTube</a><a href="#follow">Follow</a><a href="#about">About</a></nav>
-</header>
-
-<section class="hero" style="margin-top:0">
-  <div class="bg" aria-hidden="true"></div>
-  <canvas aria-hidden="true"></canvas>
-  <div class="lantern" aria-hidden="true"></div>
-  <div class="title"><h1>FABLEMARE</h1><p class="tag"><span></span>Horror legends from around the world<span></span></p></div>
-  <div class="cta">
-    <a class="btn" href="https://www.youtube.com/@Fablemare?sub_confirmation=1">Watch on YouTube</a>
-    <span class="scroll-cue" aria-hidden="true"></span>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+ <div class="wrap">
+  <a class="brand" href="/" aria-label="Fablemare home"><img src="/logo-120.png" width="36" height="36" alt=""><span>FABLEMARE</span></a>
+  <nav class="nav" aria-label="Main"><a href="/#archive">Legends</a><a href="/#atlas">Atlas</a><a href="/#play">Play</a><a href="/#alerts">Alerts</a><a href="/#about">About</a></nav>
+  <div class="head-tools">
+   <button class="icon-btn sound" type="button" aria-pressed="false" aria-label="Turn ambient sound on" title="Ambient sound"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><g class="off"><path d="M16 9.5l5 5M21 9.5l-5 5"/></g><g class="on"><path d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></g></svg></button>
+   <a class="btn yt-btn" href="https://www.youtube.com/@Fablemare"><svg viewBox="0 0 28 20" width="20" height="14" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M5 0h18a5 5 0 0 1 5 5v10a5 5 0 0 1-5 5H5a5 5 0 0 1-5-5V5a5 5 0 0 1 5-5zM11 5.5v9l8-4.5z"/></svg>YouTube</a>
+   <button class="icon-btn menu-btn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="drawer"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
   </div>
+ </div>
+</header>
+<div class="drawer" id="drawer" aria-hidden="true">
+ <div class="scrim"></div>
+ <div class="panel" role="dialog" aria-modal="true" aria-label="Menu">
+  <button class="icon-btn close" type="button" aria-label="Close menu"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <a href="/#archive">Legends</a><a href="/#atlas">Atlas</a><a href="/#play">Play</a><a href="/#alerts">Alerts</a><a href="/#about">About</a>
+  <a class="btn gold" href="https://www.youtube.com/@Fablemare?sub_confirmation=1"><svg viewBox="0 0 28 20" width="20" height="14" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M5 0h18a5 5 0 0 1 5 5v10a5 5 0 0 1-5 5H5a5 5 0 0 1-5-5V5a5 5 0 0 1 5-5zM11 5.5v9l8-4.5z"/></svg>Subscribe on YouTube</a>
+ </div>
+</div>
+<main id="main">
+<section class="hero" aria-labelledby="hero-title">
+ <div class="bg" aria-hidden="true"></div>
+ <canvas aria-hidden="true"></canvas>
+ <div class="wrap">
+  <div class="hero-copy">
+   <a class="badge rise" href="/legends/bu-darya.html"><span class="dot" aria-hidden="true"></span>Episode 02 live · Bu Darya</a>
+   <h1 id="hero-title">FABLEMARE</h1>
+   <p class="tagline rise d1">Horror legends of the Arabian Gulf, retold as animated films and playable nights.</p>
+   <div class="actions rise d2">
+    <a class="btn gold" href="https://www.youtube.com/@Fablemare?sub_confirmation=1"><svg viewBox="0 0 28 20" width="20" height="14" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M5 0h18a5 5 0 0 1 5 5v10a5 5 0 0 1-5 5H5a5 5 0 0 1-5-5V5a5 5 0 0 1 5-5zM11 5.5v9l8-4.5z"/></svg>Watch on YouTube</a>
+    <a class="btn" href="/follow/">Play Don’t Look Back</a>
+   </div>
+   <dl class="hero-facts rise d3">
+    <div><dt>Arabian Gulf</dt><dd>Where every story begins</dd></div>
+    <div><dt>2 full episodes</dt><dd>Episode 3 coming soon</dd></div>
+    <div><dt>Free browser game</dt><dd>No sign-in, no download</dd></div>
+   </dl>
+  </div>
+ </div>
 </section>
 
-<main>
-  <section class="reveal">
-    <p class="eyebrow">The Studio</p>
-    <h2>Every culture has a monster it warns its children about. <em>We tell their stories.</em></h2>
-    <p class="lead">Fablemare takes old folk legends and turns them into short animated horror stories, told with respect for the cultures they come from. We begin with the legends of the Arabian Gulf and travel outward from there.</p>
-  </section>
+<section class="block" id="archive" aria-labelledby="archive-title">
+ <div class="wrap">
+  <div class="head reveal">
+   <div>
+    <p class="eyebrow">The Legends Archive</p>
+    <h2 id="archive-title">Choose a story. <em>If you dare.</em></h2>
+    <p class="lead">Every legend has its own dossier: where the story comes from, who told it, and the full episode to watch right there.</p>
+   </div>
+  </div>
+  <div class="tools reveal">
+   <div class="chips" role="group" aria-label="Filter legends">
+    <button class="chip" type="button" data-filter="all" aria-pressed="true">All</button>
+    <button class="chip" type="button" data-filter="live" aria-pressed="false">Watch now</button>
+    <button class="chip" type="button" data-filter="soon" aria-pressed="false">Coming soon</button>
+   </div>
+   <label class="search"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4-4"/></svg><span class="sr">Search legends</span><input id="legend-search" type="search" placeholder="Search legends, places, words" autocomplete="off"></label>
+  </div>
+  <p class="sr" id="archive-count" aria-live="polite"></p>
+  <div class="cards">
+  <a class="card reveal" href="/legends/umm-al-duwais.html" data-status="live" data-search="umm al duwais uae emirates corniche coast woman oud gold sickle game dont look back">
+   <div class="art"><img src="/umm.jpg" alt="A woman in a black abaya beneath a lamp on the corniche at night" width="640" height="800" loading="lazy"><span class="tag l">Episode 01 · Live</span><span class="tag r">8:24 film</span></div>
+   <div class="body">
+    <p class="where">Arabian Gulf · UAE coast</p>
+    <h3>Umm Al Duwais</h3>
+    <p class="log">She smells of oud and gold, and she walks the shore road alone at night. Whatever you do, don't follow her.</p>
+    <div class="foot"><span class="link-arrow">Read dossier &amp; watch</span><small>Film + game</small></div>
+   </div>
+  </a>
+  <a class="card reveal" href="/legends/bu-darya.html" data-status="live" data-search="bu darya father of the sea pearl diving dhow boat kuwait bahrain qatar ocean">
+   <div class="art"><img src="/budarya.jpg" alt="A young sailor holding a lantern over the side of a boat into dark water" width="640" height="800" loading="lazy"><span class="tag l">Episode 02 · Live</span><span class="tag r">9:23 film</span></div>
+   <div class="body">
+    <p class="where">Arabian Gulf · Pearl-diving banks</p>
+    <h3>Bu Darya</h3>
+    <p class="log">The Father of the Sea climbs aboard for the ones who fall asleep, or cries for help from the black water like a drowning man.</p>
+    <div class="foot"><span class="link-arrow">Read dossier &amp; watch</span><small>Film</small></div>
+   </div>
+  </a>
+  <a class="card reveal" href="/legends/the-guest.html" data-status="soon" data-search="the guest coffee finjan dallah majlis desert farm hospitality knocks hamad">
+   <div class="art"><div class="sealed" role="img" aria-label="Sealed until the premiere"><div class="seal"><svg viewBox="0 0 64 64" width="62" height="62" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 31h30l-3.2 13.5A8 8 0 0 1 36 51h-8a8 8 0 0 1-7.8-6.5z"/><path d="M13 56h38"/><path d="M26 24c-2.2-3 2.2-5 0-8.5M32 24c-2.2-3 2.2-5 0-8.5M38 24c-2.2-3 2.2-5 0-8.5"/><path d="M41 38l-3 1.2" opacity=".7"/></svg><span>Sealed until premiere</span><b>The Guest</b></div></div><span class="tag l soon">Episode 03 · Premiere soon</span><span class="tag r">8:45 film</span></div>
+   <div class="body">
+    <p class="where">Arabian Gulf · Desert interior</p>
+    <h3>The Guest</h3>
+    <p class="log">Three knocks at the last farm on a dead caravan road. Once the guest sits down, his coffee cup must never be left empty.</p>
+    <div class="foot"><span class="link-arrow">Read the dossier</span><small>Not yet released</small></div>
+   </div>
+  </a>
+  <a class="card suggest reveal" href="mailto:fablemarestudio@gmail.com?subject=A%20legend%20for%20Fablemare" data-status="open" data-search="">
+   <div class="art"><div class="sealed" role="img" aria-label="An open call for reader legends"><div class="seal"><svg viewBox="0 0 64 64" width="58" height="58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M32 6v6M24 14h16l-2 5H26z"/><path d="M24 19h16v22a8 8 0 0 1-8 8 8 8 0 0 1-8-8z"/><path d="M32 27c3 3 3 7 0 10-3-3-3-7 0-10z"/><path d="M22 56h20M27 49v7M37 49v7"/></svg><span>Submit a legend</span><b>Whose warning kept<br>you indoors?</b></div></div><span class="tag l soon">Open call</span><span class="tag r">Reader tip</span></div>
+   <div class="body">
+    <p class="where">Your hometown</p>
+    <h3>Suggest a legend</h3>
+    <p class="log">Every culture has a figure parents warned children about after dark. Tell us yours: the version your family told, where, and who told it.</p>
+    <div class="foot"><span class="link-arrow">Email your story</span><small>We read every one</small></div>
+   </div>
+  </a>
+  </div>
+  <p class="empty">No legend by that name. Yet. <a href="mailto:fablemarestudio@gmail.com?subject=A%20legend%20for%20Fablemare">Tell us about it.</a></p>
+ </div>
+</section>
 
-  <section id="legends">
-    <p class="eyebrow reveal">The Legends</p>
-    <h2 class="reveal">Choose a story. <em>If you dare.</em></h2>
-    <div class="cards">
-      <a class="card reveal" href="https://www.youtube.com/watch?v=MiiYlpz9rpM">
-        <img src="umm.jpg" alt="A cloaked woman on a seaside promenade at night" loading="lazy">
-        <div class="meta"><span class="num">I</span><h3>Umm Al Duwais</h3><p>She smells of oud and gold. Whatever you do, don't follow her.</p><span class="go">Watch the legend →</span></div>
-      </a>
-      <a class="card reveal" href="https://www.youtube.com/@Fablemare/shorts">
-        <img src="budarya.jpg" alt="A sailor holding a lantern over dark water" loading="lazy">
-        <div class="meta"><span class="num">II</span><h3>Bu Darya</h3><p>The Father of the Sea climbs aboard for the ones who fall asleep.</p><span class="go">Arrives 11 December →</span></div>
-      </a>
-      <a class="card reveal" href="https://www.youtube.com/@Fablemare?sub_confirmation=1">
-        <img src="more.jpg" alt="An old illustrated scroll of three hooded figures by candlelight" loading="lazy">
-        <div class="meta"><span class="num">III</span><h3>More Are Coming</h3><p>New legends every week. Subscribe so they find you first.</p><span class="go">Subscribe →</span></div>
-      </a>
+<section class="block alt" id="atlas" aria-labelledby="atlas-title">
+ <div class="wrap">
+  <div class="head reveal">
+   <div>
+    <p class="eyebrow">Folklore Atlas</p>
+    <h2 id="atlas-title">Beginning in the Gulf. <em>Travelling outward.</em></h2>
+    <p class="lead">Select a pin to see where each story is told and what state it's in.</p>
+   </div>
+  </div>
+  <div class="atlas reveal">
+   <div class="map">
+    <div class="map-canvas">
+    <svg viewBox="0 0 1000 730" role="img" aria-label="Map of the Arabian Gulf with three story locations">
+     <g class="grid"><line x1="100" y1="0" x2="100" y2="730"/><line x1="200" y1="0" x2="200" y2="730"/><line x1="300" y1="0" x2="300" y2="730"/><line x1="400" y1="0" x2="400" y2="730"/><line x1="500" y1="0" x2="500" y2="730"/><line x1="600" y1="0" x2="600" y2="730"/><line x1="700" y1="0" x2="700" y2="730"/><line x1="800" y1="0" x2="800" y2="730"/><line x1="900" y1="0" x2="900" y2="730"/><line x1="0" y1="100" x2="1000" y2="100"/><line x1="0" y1="200" x2="1000" y2="200"/><line x1="0" y1="300" x2="1000" y2="300"/><line x1="0" y1="400" x2="1000" y2="400"/><line x1="0" y1="500" x2="1000" y2="500"/><line x1="0" y1="600" x2="1000" y2="600"/><line x1="0" y1="700" x2="1000" y2="700"/></g>
+     <path class="land" d="M526.1 525.4L541.3 516.9L549.3 524.8L543.8 527.2L540.5 524.4L536.2 528.0L526.1 525.4ZM454.6 518.6L452.3 512.9L455.9 509.3L458.5 514.2L454.6 518.6ZM495.6 516.8L505.5 512.2L508.0 513.5L511.5 506.3L513.6 508.8L505.0 517.8L495.6 516.8ZM579.1 497.9L584.2 505.4L574.8 502.0L579.1 497.9ZM620.2 463.6L617.8 463.1L617.8 461.0L618.7 459.3L618.1 462.2L620.5 463.6L619.0 460.3L621.7 460.2L621.4 463.2L622.4 460.8L620.3 458.9L621.7 459.1L623.2 460.3L621.9 463.0L626.4 459.9L631.5 453.7L638.6 444.6L640.2 441.1L642.6 443.9L641.5 446.3L643.4 445.7L641.6 439.4L653.3 429.4L658.7 416.7L658.5 420.5L663.9 420.0L667.8 413.2L686.9 397.9L685.3 401.5L686.4 401.8L702.2 365.4L704.0 364.1L704.3 368.3L708.1 366.8L710.0 369.4L717.5 367.8L715.0 365.6L710.9 367.3L711.4 362.0L714.7 362.8L711.9 360.5L714.7 354.6L721.5 358.8L724.2 356.7L724.8 359.4L717.1 363.7L723.3 366.2L721.4 368.8L719.4 367.3L722.7 373.1L715.7 371.0L716.6 368.9L712.3 371.0L712.8 375.7L714.7 373.1L714.7 376.3L722.3 376.7L715.9 381.4L720.9 388.4L716.1 390.0L714.7 399.2L708.0 409.5L715.2 420.8L714.6 456.8L723.7 484.2L731.8 499.9L747.7 520.8L769.1 541.6L781.1 547.0L813.5 554.8L819.8 559.5L836.7 560.1L849.5 567.2L861.4 564.4L869.3 565.9L873.0 571.7L880.1 573.2L883.3 582.5L891.7 590.4L902.6 611.2L912.6 619.3L917.1 630.8L933.5 646.9L932.1 648.6L939.8 647.2L947.6 653.5L948.0 650.4L953.4 652.7L952.5 673.5L944.0 685.4L941.1 697.5L930.9 710.5L921.7 730.2L0.0 730.2L0.0 0.0L1000.0 0.0L1000.0 427.1L992.8 432.6L997.7 438.9L987.5 435.8L985.5 432.2L979.4 432.6L979.9 436.6L971.2 433.0L958.9 435.8L950.0 431.2L933.7 430.4L927.9 425.7L899.6 430.5L883.7 417.9L856.5 414.1L839.3 419.4L830.8 417.0L825.1 407.9L811.8 412.3L810.7 404.1L780.1 400.9L770.1 377.9L773.3 371.5L764.2 352.4L764.8 336.7L760.3 318.9L753.5 310.9L756.8 307.2L749.3 306.5L747.9 304.4L750.7 301.4L745.4 296.7L714.0 292.0L698.2 295.1L685.5 305.4L666.6 307.8L658.9 315.1L660.9 314.1L660.7 318.3L656.7 324.0L651.2 325.9L639.4 323.4L606.3 346.2L594.5 345.2L590.4 339.4L578.6 337.8L573.0 329.4L562.1 329.9L552.8 326.7L532.1 329.9L516.7 318.6L513.4 309.3L484.7 299.5L455.3 280.3L453.7 277.3L459.8 275.5L460.0 273.0L445.5 258.8L430.7 255.1L414.6 243.4L392.0 243.6L379.1 238.8L374.4 233.6L372.4 235.8L363.4 219.8L364.5 212.1L354.6 199.8L350.4 189.5L348.9 174.0L343.4 167.8L336.3 166.6L331.4 158.8L332.6 154.0L337.9 157.6L340.0 149.5L333.8 142.9L320.3 142.7L319.7 137.8L323.4 131.4L321.1 119.2L303.2 103.4L292.7 87.1L285.9 81.6L284.7 67.6L279.9 61.1L270.0 61.2L243.6 75.1L240.0 64.9L223.8 64.8L222.2 56.5L218.0 59.7L201.5 47.6L211.2 45.5L220.9 50.2L225.0 43.6L221.5 37.9L218.5 40.2L218.4 37.8L209.3 36.9L203.1 40.0L209.5 43.6L202.4 44.7L197.4 50.3L202.9 64.2L199.8 74.6L182.3 72.6L182.9 78.8L175.0 79.2L176.5 81.0L173.8 82.3L146.1 73.4L135.8 76.6L134.6 70.1L133.4 68.6L137.6 90.1L143.4 96.5L150.1 112.1L135.6 109.4L117.6 125.8L126.7 123.9L125.3 127.8L128.1 128.9L136.9 123.5L144.8 126.8L148.9 152.4L157.2 161.8L160.6 172.2L165.1 173.4L162.2 181.4L164.6 180.3L165.9 186.8L172.3 192.7L173.0 198.6L170.3 200.8L174.9 199.3L173.9 206.1L180.6 213.9L179.4 219.2L182.9 227.0L192.6 230.0L189.2 233.6L198.8 243.9L198.2 248.3L195.8 251.4L197.1 245.7L193.4 249.3L194.0 243.8L191.6 252.1L193.9 250.4L194.2 254.6L198.6 254.6L198.2 260.4L195.3 260.4L198.0 260.9L200.0 258.8L199.4 262.2L201.0 263.5L201.1 260.7L204.7 259.8L211.0 266.1L223.4 265.6L228.5 273.0L226.5 270.9L215.2 273.5L221.2 277.1L225.1 275.6L222.3 282.0L228.5 280.9L229.1 291.6L235.3 291.8L232.7 296.0L243.1 297.2L240.6 294.0L246.4 292.5L246.2 299.5L255.1 310.7L274.0 319.6L286.8 333.2L287.0 335.2L277.5 330.5L276.3 326.8L275.1 328.6L278.0 346.3L289.1 353.3L290.8 359.4L290.5 369.6L286.5 371.5L285.6 381.5L278.1 368.9L274.2 373.6L276.6 378.4L275.2 384.2L277.5 381.5L282.9 385.1L284.0 394.5L292.9 409.0L293.6 412.6L285.8 404.8L286.1 407.4L289.4 408.4L299.9 424.1L301.7 425.7L302.2 421.8L308.4 427.6L314.6 457.0L326.0 470.3L329.1 482.2L335.1 476.9L328.1 446.9L327.7 423.2L330.8 420.4L334.3 425.3L330.8 413.7L335.9 412.0L337.2 420.5L338.6 415.2L343.3 411.5L338.1 412.0L337.1 408.8L338.0 400.5L343.0 399.9L341.3 396.8L343.7 385.7L362.2 372.0L368.7 376.3L372.7 387.8L380.1 388.5L384.2 392.1L385.8 402.9L382.4 404.5L385.5 406.5L379.7 408.4L382.7 412.7L378.7 413.7L377.4 421.1L380.5 427.3L380.6 438.3L386.7 441.6L387.0 459.5L379.3 472.3L375.4 485.8L371.1 489.2L368.3 494.2L368.2 488.4L359.5 489.3L366.0 491.1L365.7 498.3L372.1 489.5L379.2 493.2L367.4 504.5L364.3 514.8L373.3 513.2L384.1 518.3L385.8 508.5L388.6 520.6L391.2 516.7L393.2 521.0L397.2 515.7L398.6 517.9L400.6 538.0L408.9 540.7L437.3 537.5L453.4 526.3L455.2 521.9L460.8 527.2L483.2 525.3L492.9 528.7L494.2 524.9L500.3 530.4L513.5 528.8L523.4 534.4L543.4 533.1L560.2 526.9L574.0 517.2L578.1 518.5L585.2 508.2L585.2 503.7L589.0 504.8L587.1 501.6L591.3 503.7L580.5 496.9L585.2 494.2L588.8 499.7L591.8 499.0L595.6 492.1L594.2 490.3L598.0 486.8L596.1 480.5L620.2 463.6ZM318.3 375.8L317.5 395.5L314.8 400.5L307.6 385.4L309.7 380.6L306.8 371.9L308.2 366.1L316.8 366.0L317.5 369.1L313.9 369.4L316.9 372.0L318.6 370.1L320.4 373.1L318.3 375.8ZM545.0 343.1L554.0 342.0L555.0 346.4L548.6 346.5L545.0 343.1ZM493.3 318.8L506.0 320.6L509.1 322.6L498.1 322.9L493.3 318.8ZM254.4 283.0L244.9 284.1L243.5 280.8L238.4 285.1L238.2 283.1L243.5 279.4L254.4 283.0ZM165.5 123.2L156.5 120.7L156.6 118.7L162.3 118.6L165.5 123.2ZM149.1 105.3L141.1 92.2L145.7 89.2L144.5 85.0L148.9 86.1L151.5 82.6L146.0 78.9L149.1 77.2L162.7 95.7L161.0 101.5L153.7 107.6L149.1 105.3ZM701.5 314.6L695.2 323.9L686.0 330.8L681.1 327.2L655.4 338.6L640.4 341.3L640.3 333.6L645.0 334.5L674.1 323.1L674.6 315.9L671.2 312.0L673.0 311.0L682.6 314.6L701.6 307.3L708.9 309.5L701.5 314.6Z"/>
+     <path class="route" d="M641 442 Q480 330 345 327 M345 327 Q430 520 545 603 M545 603 Q600 510 641 442"/>
+     <text class="sea-label" x="430" y="245" transform="rotate(28 430 245)">ARABIAN GULF</text>
+     <text class="sea-label" x="800" y="430" transform="rotate(-35 800 430)" style="font-size:17px">GULF OF OMAN</text>
+    </svg>
+    <button class="pin" type="button" data-key="umm" style="left:64.14%;top:60.55%" aria-pressed="false" aria-label="Umm Al Duwais, Episode 1, live"><i></i><em aria-hidden="true">UAE coast</em></button><button class="pin" type="button" data-key="bud" style="left:34.48%;top:44.75%" aria-pressed="false" aria-label="Bu Darya, Episode 2, live"><i></i><em aria-hidden="true">Pearl banks</em></button><button class="pin soon up" type="button" data-key="guest" style="left:54.48%;top:82.66%" aria-pressed="false" aria-label="The Guest, Episode 3, premiere soon"><i></i><em aria-hidden="true">Desert interior</em></button>
     </div>
-  </section>
+    <div class="legend"><span>Out now</span><span class="s">Coming soon</span></div>
+   </div>
+   <div class="panel-card" id="atlas-panel" aria-live="polite">
+    <p class="kicker">Chapter one · 3 stories</p>
+    <h3>The Arabian Gulf</h3>
+    <p>Where Fablemare begins: warnings told on the corniche after dark, by pearl divers on the night watch, and around the coffee pot in a desert majlis.</p>
+    <dl class="facts"><div><dt>I. Umm Al Duwais</dt><dd>Live · Watch &amp; play</dd></div><div><dt>II. Bu Darya</dt><dd>Live · Watch</dd></div><div><dt>III. The Guest</dt><dd>Premiere soon</dd></div></dl>
+    <div class="btns"><a class="btn small gold" href="#archive">See the Gulf legends</a></div>
+   </div>
+  </div>
+  <div class="beyond reveal">
+   <p><strong>Beyond the Gulf.</strong> The atlas grows when the Gulf chapter is complete. No other region is announced yet. If your town has a legend worth telling, we want to hear it.</p>
+   <a class="btn small" href="mailto:fablemarestudio@gmail.com?subject=A%20legend%20for%20Fablemare">Suggest a legend</a>
+  </div>
+ </div>
+</section>
 
-  <section id="play" class="game reveal">
-    <a class="game-card" href="/follow/">
-      <img src="follow/img/woman.jpg?v=2" alt="A cloaked woman beneath a streetlamp on the corniche at night" loading="lazy">
-      <div class="game-meta">
-        <p class="eyebrow">Play the legend · Free</p>
-        <h2>Don't Look <em>Back</em></h2>
-        <p>Every night you walk home along the corniche. Every night, she follows. Stay in the light, grab her gold if you dare, and never turn around. How many nights can you survive?</p>
-        <span class="btn">Play now</span>
-      </div>
-    </a>
-  </section>
-
-  <section id="follow" class="reveal">
-    <p class="eyebrow">Follow</p>
-    <h2>Find us <em>everywhere.</em></h2>
-    <div class="socials"><a class="soc" href="https://www.youtube.com/@Fablemare" target="_blank" rel="noopener me"><svg viewBox="0 0 28 20" width="22" height="16" aria-hidden="true"><rect width="28" height="20" rx="5" fill="currentColor"/><path d="M11 5.5v9l8-4.5z" fill="#08090b"/></svg><span>YouTube</span></a><a class="soc" href="https://www.instagram.com/fablemare/" target="_blank" rel="noopener me"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="1" fill="currentColor" stroke="none"/></svg><span>Instagram</span></a><a class="soc" href="https://www.tiktok.com/@fablemare.official" target="_blank" rel="noopener me"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M16.6 3c.3 2.4 1.7 3.9 4 4.1v3.1c-1.5.1-2.8-.4-4-1.2v6.2c0 3.2-2.4 5.6-5.6 5.6S5.400 18.400 5.400 15.200s2.700-5.800 6.200-5.500v3.200c-1.700-.4-3.100.8-3.100 2.300 0 1.300 1 2.400 2.500 2.400s2.500-1 2.500-2.600V3h3.100z"/></svg><span>TikTok</span></a><a class="soc" href="https://fablemare.itch.io/dont-look-back" target="_blank" rel="noopener me"><svg viewBox="0 0 24 24" width="22" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 8h12a3 3 0 0 1 3 3.200l-.7 5.100a2.200 2.200 0 0 1-3.800 1.200L15 16H9l-1.500 1.500a2.200 2.200 0 0 1-3.800-1.200L3 11.200A3 3 0 0 1 6 8z"/><path d="M8 10.500v3M6.500 12h3" stroke-linecap="round"/><circle cx="16" cy="11" r=".8" fill="currentColor"/><circle cx="18" cy="13" r=".8" fill="currentColor"/></svg><span>Play on itch.io</span></a></div>
-  </section>
-
-  <section id="about" class="split">
-    <div class="reveal">
-      <p class="eyebrow">About</p>
-      <h2>Old warnings, <em>told again.</em></h2>
-      <p class="lead">Fablemare is an independent channel. Every story is an original retelling of a real legend. Visuals, narration and music are made with the help of AI tools and finished by hand, and every video is labelled as altered or synthetic content on YouTube.</p>
-      <p class="lead">For business and collaborations: <a href="mailto:fablemarestudio@gmail.com">fablemarestudio@gmail.com</a></p>
+<section class="block" id="play" aria-labelledby="play-title">
+ <div class="wrap">
+  <div class="head reveal">
+   <div>
+    <p class="eyebrow">Play the legend · Free</p>
+    <h2 id="play-title">Don’t Look <em>Back</em></h2>
+    <p class="lead">Every night you walk home along the corniche. Every night, she follows. Stay in the light, take her gold if you dare, and never turn around.</p>
+   </div>
+  </div>
+  <div class="play reveal">
+   <div class="game-panel">
+    <img src="/follow/img/shadow.jpg" alt="A woman's shadow stretched across a whitewashed wall in an old Gulf town at night" width="1280" height="720" loading="lazy">
+    <p class="eyebrow">Free · Runs in your browser</p>
+    <h3>How many nights can you survive?</h3>
+    <p>A new route every day. Fog Night on Saturdays, Gold Rush on Sundays. She gets faster every night.</p>
+    <div class="actions">
+     <a class="btn gold" href="/follow/">Play now</a>
+     <a class="btn" href="/legends/umm-al-duwais.html">Read the legend</a>
     </div>
-    <blockquote class="quote reveal">“If you smell oud on an empty street at night… don't turn around.”<span>Umm Al Duwais</span></blockquote>
-  </section>
+    <p class="keys kb">Hold <kbd>→</kbd> or <kbd>D</kbd> to walk · <kbd>Shift</kbd> run · <kbd>E</kbd> take gold · <kbd>R</kbd> retry</p>
+    <p class="keys touch">On a phone: hold WALK or RUN, tap TAKE for gold. Best in landscape.</p>
+   </div>
+   <aside class="stats" aria-label="Your progress">
+    <div class="best">
+     <small>Saved on this device</small>
+     <div class="row"><b id="best-night">No nights yet</b><span id="best-score">Your first walk is waiting</span></div>
+     <p>Read straight from this browser. Nothing is sent anywhere.</p>
+    </div>
+    <h3>Survival ranks</h3>
+    <ol class="ranks">
+     <li data-night="1"><b>Wanderer</b><span>Night 1</span></li>
+     <li data-night="3"><b>Witness</b><span>Survive night 3</span></li>
+     <li data-night="5"><b>Survivor</b><span>Survive night 5</span></li>
+     <li data-night="10"><b>Legend of the Corniche</b><span>Survive night 10</span></li>
+    </ol>
+    <p class="note">Prefer itch.io? <a href="https://fablemare.itch.io/dont-look-back">Play it there too</a>.</p>
+   </aside>
+  </div>
+ </div>
+</section>
+
+<section class="block alt" id="alerts" aria-labelledby="alerts-title">
+ <div class="wrap">
+  <div class="alerts reveal">
+   <div>
+    <p class="eyebrow">Release alerts</p>
+    <h2 id="alerts-title">Know when the next legend wakes.</h2>
+    <p class="lead">The fastest alert is YouTube's own: subscribe, tap the bell and choose <em>All</em>. New episodes and Shorts reach you the minute they go live.</p>
+   </div>
+   <div class="actions">
+    <a class="btn gold" href="https://www.youtube.com/@Fablemare?sub_confirmation=1"><svg viewBox="0 0 28 20" width="20" height="14" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M5 0h18a5 5 0 0 1 5 5v10a5 5 0 0 1-5 5H5a5 5 0 0 1-5-5V5a5 5 0 0 1 5-5zM11 5.5v9l8-4.5z"/></svg>Subscribe on YouTube</a>
+    <a class="btn" href="https://www.instagram.com/fablemare/"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="1" fill="currentColor" stroke="none"/></svg>Follow on Instagram</a>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="block" id="about" aria-labelledby="about-title">
+ <div class="wrap about">
+  <div class="reveal">
+   <p class="eyebrow">About Fablemare</p>
+   <h2 id="about-title">Old warnings, <em>told again.</em></h2>
+   <p>Fablemare is an independent studio in Abu Dhabi. We make short animated horror films from the folk legends of the Arabian Gulf, with respect for the places and the families that kept these stories alive. Each one is an original fictional retelling, made for entertainment. They are not historical or religious claims, and they are not made for children.</p>
+   <p>Press, folklore suggestions or collaborations: <a href="mailto:fablemarestudio@gmail.com">fablemarestudio@gmail.com</a></p>
+   <div class="socials">
+ <a class="soc" href="https://www.youtube.com/@Fablemare" rel="me noopener" target="_blank"><svg viewBox="0 0 28 20" width="20" height="14" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M5 0h18a5 5 0 0 1 5 5v10a5 5 0 0 1-5 5H5a5 5 0 0 1-5-5V5a5 5 0 0 1 5-5zM11 5.5v9l8-4.5z"/></svg><span>YouTube</span></a>
+ <a class="soc" href="https://www.instagram.com/fablemare/" rel="me noopener" target="_blank"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="1" fill="currentColor" stroke="none"/></svg><span>Instagram</span></a>
+ <a class="soc" href="https://www.tiktok.com/@fablemare.official" rel="me noopener" target="_blank"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor"><path d="M16.6 3c.3 2.4 1.7 3.9 4 4.1v3.1c-1.5.1-2.8-.4-4-1.2v6.2c0 3.2-2.4 5.6-5.6 5.6S5.4 18.4 5.4 15.2s2.7-5.8 6.2-5.5v3.2c-1.7-.4-3.1.8-3.1 2.3 0 1.3 1 2.4 2.5 2.4s2.5-1 2.5-2.6V3h3.1z"/></svg><span>TikTok</span></a>
+ <a class="soc" href="https://fablemare.itch.io/dont-look-back" rel="me noopener" target="_blank"><svg viewBox="0 0 24 24" width="20" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 8h12a3 3 0 0 1 3 3.2l-.7 5.1a2.2 2.2 0 0 1-3.8 1.2L15 16H9l-1.5 1.5a2.2 2.2 0 0 1-3.8-1.2L3 11.2A3 3 0 0 1 6 8z"/><path d="M8 10.5v3M6.5 12h3" stroke-linecap="round"/><circle cx="16" cy="11" r=".8" fill="currentColor"/><circle cx="18" cy="13" r=".8" fill="currentColor"/></svg><span>itch.io</span></a>
+</div>
+   <blockquote class="quote">“If you smell oud on an empty street at night… don't turn around.”<cite>Umm Al Duwais</cite></blockquote>
+  </div>
+  <aside class="transparency reveal" aria-labelledby="craft-title">
+   <h3 id="craft-title">Craft &amp; AI transparency</h3>
+   <ul>
+    <li>Pictures, narration and sound are made with AI-assisted tools, then edited and finished by hand.</li>
+    <li>Every video is labelled as altered or synthetic content on YouTube.</li>
+    <li>Stories are written and checked by people, with folklore context on each legend's page.</li>
+    <li>This site is static: no cookies, no analytics, no ad trackers. Videos load from YouTube only when you press play.</li>
+   </ul>
+  </aside>
+ </div>
+</section>
 </main>
-
-<footer>
-  <span>© 2026 Fablemare</span>
-  <span><a class="yt-link" href="https://www.youtube.com/@Fablemare"><svg viewBox="0 0 28 20" width="22" height="16" aria-hidden="true"><rect width="28" height="20" rx="5" fill="#FF0000"/><path d="M11 5.5v9l8-4.5z" fill="#fff"/></svg>Fablemare on YouTube</a> &nbsp;·&nbsp; <a href="privacy.html">Privacy Policy</a> &nbsp;·&nbsp; <a href="terms.html">Terms of Service</a></span>
+<footer class="site-footer">
+ <div class="wrap">
+  <div class="top">
+   <a class="brand" href="/" aria-label="Fablemare home"><img src="/logo-120.png" width="36" height="36" alt="" loading="lazy"><span>FABLEMARE</span></a>
+   <nav aria-label="Footer"><a href="/#archive">Legends</a><a href="/#atlas">Atlas</a><a href="/#play">Play</a><a href="/#alerts">Alerts</a><a href="/#about">About</a><a href="https://www.youtube.com/@Fablemare">YouTube</a><a href="/privacy.html" data-modal>Privacy Policy</a><a href="/terms.html" data-modal>Terms of Service</a></nav>
+  </div>
+  <div class="bottom">
+   <span>© 2026 Fablemare. Original fictional retellings of folk legends.</span>
+   <span>No cookies · No ad trackers · <a href="mailto:fablemarestudio@gmail.com">fablemarestudio@gmail.com</a></span>
+  </div>
+ </div>
 </footer>
-<script src="fx.js?v=3" defer></script>
+<dialog class="modal" id="legal" aria-labelledby="legal-title">
+ <div class="mhead"><h2 id="legal-title">Policy</h2><button class="icon-btn mclose" type="button" aria-label="Close"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+ <div class="mbody"></div>
+</dialog>
+<script src="/fx.js?v=4" defer></script>
 </body>
 </html>
