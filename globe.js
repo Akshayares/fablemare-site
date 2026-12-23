@@ -46,7 +46,7 @@ uniform vec3 eye,fw,rt,up,cE,cN,cU;uniform vec2 lens,off;uniform float cc,lat0,l
 uniform sampler2D t0,t1,t2,t3,t4,t5,t6,t7,t8;
 uniform vec4 b0,b1,b2,finger,spot;uniform float on[9];
 const float DEG=57.2957795;
-const vec3 GOLD=vec3(.80,.62,.33),LAMP=vec3(1.,.70,.36),AIR=vec3(.17,.28,.42);
+const vec3 GOLD=vec3(.80,.62,.33),LAMP=vec3(1.,.70,.36),AIR=vec3(.66,.47,.21);
 float hash(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float noise(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
  return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),
@@ -68,7 +68,8 @@ void main(){
  if(n>.982){vec3 c=ip+.5+(vec3(hash(ip+3.1),hash(ip+7.7),hash(ip+5.3))-.5)*.6;
   col+=vec3(.80,.84,.92)*smoothstep(.13+px*110.,0.,length(s-c))*(n-.982)*42.*(.75+.25*sin(time*.8+n*900.));}
  float lit=smoothstep(-.45,.95,dot(normalize(near),L));
- if(b<0.&&h<=0.)col+=AIR*exp(-max(closest-1.,0.)/mix(.006,.030,far))*(.04+.62*lit*lit);
+ if(b<0.&&h<=0.){float q=max(closest-1.,0.),w=.72+.5*noise(vec3(normalize(near)*3.5+time*.05));
+  col+=AIR*(exp(-q/mix(.004,.012,far))*(.10+.62*lit)+exp(-q/mix(.010,.060,far))*(.03+.17*lit)*w);}
  if(h>0.&&b<0.){
   float t=cc/(-b+sqrt(h));vec3 p=eye+d*t;float ndv=clamp(-dot(p,d),0.,1.);
   float x=dot(p,cE),y=dot(p,cN),z=dot(p,cU),sl=sin(lat0),cl=cos(lat0),eq=z*cl-y*sl;
@@ -87,7 +88,7 @@ void main(){
   /* the grade: charcoal land with only a breath of its own colour, ink-navy sea */
   float relief=pow(clamp(lum*2.1,0.,1.4),1.55);
   vec3 ground=vec3(.215,.222,.235)*relief+c*vec3(1.05,.92,.78)*relief*.42;
-  vec3 sea=vec3(.007,.016,.031)+c*vec3(.26,.38,.47)*mix(.82,1.,far);
+  vec3 sea=vec3(.0085,.0090,.0095)+dot(c,vec3(.2,.4,.4))*vec3(.150,.150,.140);
   c=mix(sea,ground,land);lum=relief*.3;
   float day=smoothstep(-.22,1.,dot(p,L));vec2 m0=(v-off)*lens/.3153;
   /* close up, a pool of light rests on the place being told and the rest falls away */
@@ -100,7 +101,7 @@ void main(){
   float g0=length(p-spot.xyz)/(zoom*.30),fl=exp(-g0*g0*1.6)*spot.w*(1.+.10*sin(time*2.3)+.06*sin(time*5.1));
   c+=LAMP*fl*(.018+lum*.85)*mix(.35,1.,land);
   /* moonlight on the water */
-  vec3 H=normalize(L-d);c+=vec3(.55,.66,.80)*pow(max(dot(p,H),0.),70.)*.16*(1.-land)*far;
+  vec3 H=normalize(L-d);c+=vec3(.86,.68,.40)*pow(max(dot(p,H),0.),46.)*.13*(1.-land)*far;
   /* city lights, strongest on the dark side */
   float cl2=textureLod(t2,e,far*1.2).r;
   c+=LAMP*cl2*mix((.16+lum*2.2)*smoothstep(.012,.16,zoom),1.25*(1.02-day),far)*.75;
@@ -116,13 +117,13 @@ void main(){
   /* clouds high up, thin drifting fog down low */
   if(far>.02){float a=time*.0045;vec3 q=vec3(p.x*cos(a)-p.y*sin(a),p.x*sin(a)+p.y*cos(a),p.z*1.7);
    float m=fbm(q*2.3+fbm(q*4.1+3.,3)*1.5,5),cd=smoothstep(.47,.74,m)*.55*far;
-   c=mix(c,vec3(.25,.28,.33)*(.05+1.1*day),cd);}
+   c=mix(c,vec3(.275,.265,.245)*(.05+1.1*day),cd);}
   if(far<.98){float sc=exp2(floor(log2(1.9/zoom))),mixs=fract(log2(1.9/zoom));vec3 dr=vec3(time*.035,time*.02,0.);
    float m=mix(fbm(p*sc+dr,4),fbm(p*sc*2.+dr,4),mixs),dist=smoothstep(1.05,3.4,t/zoom);
    float fa=(smoothstep(.40,.72,m)*mix(.16+.35*(1.-known),.55,dist)+dist*.25)*(1.-far)*(1.-lamp*.7);
-   c=mix(c,vec3(.040,.050,.066),fa);}
+   c=mix(c,vec3(.044,.043,.041),fa);}
   float rim=pow(1.-ndv,mix(5.5,3.6,far));
-  c=mix(c,AIR*mix(.30,.04+1.0*lit*lit,far),rim*.85);
+  c+=AIR*rim*mix(.10,.10+.55*lit*lit,far);
   col=c;
  }
  vec2 vg=v*v;col*=1.-.26*smoothstep(.5,2.,vg.x+vg.y);
@@ -219,9 +220,9 @@ void main(){
   const hint = el('div', 'globe-hint', coarse ? 'Touch the globe' : 'Click the globe to explore');
   const icon = d => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const tool = (name, d, fn) => { const b = el('button'); b.type = 'button'; b.setAttribute('aria-label', name); b.title = name; b.innerHTML = icon(d); b.addEventListener('click', () => { stopTour(); live(); fn(); }); hud.append(b); return b; };
-  const compass = tool('Face north', '<path d="M12 3l4 9H8z" fill="currentColor"/><path d="M8 12l4 9 4-9"/>', () => fly({ ...cam, head: 0 }, 700));
-  tool('Zoom in', '<path d="M12 5v14M5 12h14"/>', () => fly({ ...cam, r: cam.r * .5 }, 600));
-  tool('Zoom out', '<path d="M5 12h14"/>', () => fly({ ...cam, r: cam.r * 2 }, 600));
+  const compass = tool('Face north', '<path d="M12 3l4 9H8z" fill="currentColor"/><path d="M8 12l4 9 4-9"/>', () => scene ? scenes.reset() : fly({ ...cam, head: 0 }, 700));
+  tool('Zoom in', '<path d="M12 5v14M5 12h14"/>', () => scene ? zoomScene(.75) : fly({ ...cam, r: cam.r * .5 }, 600));
+  tool('Zoom out', '<path d="M5 12h14"/>', () => scene ? zoomScene(1.35) : fly({ ...cam, r: cam.r * 2 }, 600));
   tool('Return to Earth', '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>', () => { setFilter('all'); window.FablemareAtlas.show('gulf'); fly({ ...HOME, head: 0 }); });
 
   const labels = LABELS.map(([t, lon, lat, a, b, kind]) => { const n = el('span', 'globe-label' + (kind ? ' ' + kind : ''), t); n.setAttribute('aria-hidden', 'true'); layer.append(n); return { n, lon, lat, a, b, w: 0 }; });
@@ -267,7 +268,8 @@ void main(){
   /* ---------- movement ---------- */
   let flight = null, vel = null, raf = 0, last = 0, shown = false, active = page, tour = 0, introDone = false, spin = page && !reduce, sel = 0, current = 'gulf';
   let slow = 0, scale = 1;
-  const wake = () => { if (!raf && shown) { last = 0; raf = requestAnimationFrame(frame); } };
+  let covered = false; /* true while a 3D story scene hides the globe, so the globe can rest */
+  const wake = () => { if (!raf && shown && !covered) { last = 0; raf = requestAnimationFrame(frame); } };
   const halt = () => { flight = vel = null; spin = false; introDone = true; };
   const fly = (to, ms) => {
     halt();
@@ -293,19 +295,44 @@ void main(){
     else if (page && !panel.hidden) { if (W > 820) off.tx = -(panel.offsetWidth + 24) / W; else off.ty = Math.min(.62, panel.offsetHeight / H); }
     else if (!card.hidden) off.ty = Math.min(.3, card.offsetHeight / H * .9);
     if (reduce) { off.x = off.tx; off.y = off.ty; }
+    if (scene) { const top = page ? 64 : 0, side = page && W > 820 && !panel.hidden ? panel.offsetWidth + 90 : 0, low = page ? (W > 820 ? 0 : panel.offsetHeight) : card.hidden ? 0 : card.offsetHeight + 8; scenes.view({ W, H, x: 0, y: top, w: W - side, h: Math.max(180, H - top - low) }); }
   };
+
+  /* ---------- 3D story scenes (scenes.js): the camera dives from the globe into the place ---------- */
+  const view3d = el('canvas', 'globe-scene'), line = el('p', 'globe-line'); view3d.setAttribute('aria-hidden', 'true');
+  let scenes = null, scenesAsked = null, scene = null, wanted = null;
+  const closeScene = () => { wanted = null; if (!scene) return; scene = null; covered = false; stage.classList.remove('in-scene'); wake(); setTimeout(() => { if (!scene) scenes.close(); }, 900); };
+  const loadScenes = () => scenesAsked || (scenesAsked = new Promise(ok => {
+    const s = document.createElement('script'); s.src = '/scenes.js?v=1'; s.onerror = () => ok(null); document.body.append(s);
+    s.onload = () => { scenes = window.FablemareScenes.create(view3d, { reduce, onLeave: () => { closeScene(); scenes = null; } }); ok(scenes); };
+  }));
+  const openScene = k => {
+    const s = find(k); wanted = null; if (!scenes || !scenes.has(k)) return;
+    scene = k; line.textContent = s.line || ''; aside(); scenes.open(k); stage.classList.add('in-scene');
+    setTimeout(() => { if (scene === k) covered = true; }, 1000);
+  };
+  const askScene = k => { wanted = k; loadScenes().then(x => { if (!x || wanted !== k) return; x.warm(k); if (!flight) openScene(k); }); };
+  const zoomScene = f => { if (scenes.zoom(f)) go('gulf'); };
+  { const p3 = new Map(); let gap = 0;
+    view3d.addEventListener('pointerdown', e => { live(); try { view3d.setPointerCapture(e.pointerId); } catch (x) { /* synthetic event */ } p3.set(e.pointerId, [e.clientX, e.clientY]); gap = 0; });
+    view3d.addEventListener('pointermove', e => {
+      const p = p3.get(e.pointerId); if (!p || !scene) return; p3.set(e.pointerId, [e.clientX, e.clientY]);
+      if (p3.size === 1) scenes.drag(e.clientX - p[0], e.clientY - p[1]);
+      else { const [a, b] = [...p3.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1; if (gap) zoomScene(clamp(gap / d, .8, 1.25)); gap = d; }
+    });
+    ['pointerup', 'pointercancel'].forEach(t => view3d.addEventListener(t, e => { p3.delete(e.pointerId); gap = 0; })); }
   const go = key => { live(); window.FablemareAtlas.show(key); };
   addEventListener('atlas:show', e => {
     const k = current = e.detail, v = viewOf(k), c = db.countries.find(x => x.id === k), s = db.stories.find(x => x.id === k);
     document.body.classList.remove('intro'); stage.classList.add('seen');
     marks.forEach(m => m.n.setAttribute('aria-pressed', String(m.key === k)));
-    if (s && !fits(s)) setFilter('all');
-    if (c) sel = c.n; selOn = !!c; if (s) glow.p = vec(...s.at); glow.to = s ? (s.status === 'published' ? 1 : .45) : 0; if (reduce) glow.k = glow.to; openCard(k); aside(); need(v.lon, v.lat, v.r); fly({ head: 0, ...v });
+    closeScene(); if (s && !fits(s)) setFilter('all');
+    if (c) sel = c.n; selOn = !!c; if (s) glow.p = vec(...s.at); glow.to = s ? (s.status === 'published' ? 1 : .45) : 0; if (reduce) glow.k = glow.to; openCard(k); aside(); need(v.lon, v.lat, v.r); fly({ head: 0, ...v }); if (s) askScene(k); else if (k === 'gulf') setTimeout(loadScenes, 2500);
   });
   let selOn = false; const glow = { p: [0, 0, 1], k: 0, to: 0 };
   const startTour = () => {
     setFilter('all'); tourBtn.textContent = 'Stop the tour'; const keys = [...order, 'gulf']; let i = 0;
-    const step = () => { const k = keys[i++]; tour = i < keys.length ? setTimeout(step, 9500) : 0; go(k); if (!tour) tourBtn.textContent = 'Take the tour'; }; step();
+    const step = () => { const k = keys[i++]; tour = i < keys.length ? setTimeout(step, 17000) : 0; go(k); if (!tour) tourBtn.textContent = 'Take the tour'; }; step();
   };
   const stopTour = () => { if (!tour) return; clearTimeout(tour); tour = 0; tourBtn.textContent = 'Take the tour'; };
 
@@ -372,6 +399,7 @@ void main(){
   canvas.addEventListener('contextmenu', e => e.preventDefault());
   stage.addEventListener('wheel', e => { /* on the stage, so it also works over a marker */
     if (!active && !e.ctrlKey) return;
+    if (scene) { e.preventDefault(); stopTour(); zoomScene(Math.exp(clamp(e.deltaY * (e.deltaMode ? 30 : 1), -240, 240) * .0012)); return; }
     const f = Math.exp(clamp(e.deltaY * (e.deltaMode ? 30 : 1), -240, 240) * (e.ctrlKey ? .01 : .0022));
     if (!page && f > 1 && cam.r > 3.55) return; /* fully zoomed out: let the page scroll */
     e.preventDefault(); halt(); stopTour(); basis(); zoomAt(f, at(e)); wake();
@@ -417,16 +445,18 @@ void main(){
     gl.uniform1fv(U.on, fade); gl.drawArrays(gl.TRIANGLES, 0, 3); overlay();
   };
   const frame = now => {
-    raf = 0; const moving = flight || vel || pts.size;
+    raf = 0; if (covered) { last = 0; return; }
+    const moving = flight || vel || pts.size;
     if (last && !moving && now - last < 30) { raf = requestAnimationFrame(frame); return; } /* half speed while idle saves battery */
     const dt = last ? Math.min(50, now - last) : 16; last = now; let busy = !reduce; if (!reduce) clock += dt / 1000;
-    if (dt > (moving ? 27 : 44)) { if (++slow > 24 && scale > .5) { scale *= .78; slow = 0; resize(); } } else slow = Math.max(0, slow - 1); /* slower phones get fewer pixels */
+    if (dt > (moving ? 36 : 44)) { if (++slow > 24 && scale > .5) { scale *= .78; slow = 0; resize(); } } else slow = Math.max(0, slow - 1); /* slower phones get fewer pixels */
     touch.k += (touch.on - touch.k) * (1 - Math.exp(-dt / (touch.on ? 140 : 600))); if (Math.abs(touch.on - touch.k) > .01) busy = true;
     const ease = 1 - Math.exp(-dt / 420); glow.k += ((flight ? 0 : glow.to) - glow.k) * ease; off.x += (off.tx - off.x) * ease; off.y += (off.ty - off.y) * ease;
     if (flight) {
       const f = flight; f.t = Math.min(1, f.t + dt / f.ms); const t = f.t, e = t * t * t * (t * (t * 6 - 15) + 10);
       cam.lon = wrap(f.from.lon + f.dLon * e); cam.lat = f.from.lat + f.dLat * e; cam.head = f.from.head + f.dHead * e;
       cam.r = Math.exp(f.a + (f.z - f.a) * e + f.hump * Math.sin(Math.PI * e)); busy = true;
+      if (t > .84 && wanted && scenes) openScene(wanted);
       if (t >= 1) { flight = null; settle(); spin = !reduce && Math.abs(cam.r - HOME.r) < .01 && !cam.head; }
     } else if (vel) {
       cam.lon += vel[0] * dt; cam.lat += vel[1] * dt; const k = Math.exp(-dt / 420); vel[0] *= k; vel[1] *= k; settle(); if (Math.hypot(...vel) * dt < cam.r * .003) vel = null; busy = true;
@@ -442,13 +472,13 @@ void main(){
     shown = false; stopTour(); [stage, bar, credit].forEach(n => n.remove()); flat.hidden = false; map.classList.remove('has-globe'); document.body.classList.remove('intro', 'globe-ready');
   });
   Promise.all([load(0, 'earth-land'), load(1, 'earth-field'), load(2, 'lights')]).then(() => {
-    stage.append(canvas, layer, hint, hud, card); flat.hidden = true; map.classList.add('has-globe'); map.prepend(stage); stage.after(bar); map.append(credit);
+    stage.append(canvas, layer, view3d, line, hint, hud, card); flat.hidden = true; map.classList.add('has-globe'); map.prepend(stage); stage.after(bar); map.append(credit);
     document.body.classList.add('globe-ready');
     setFilter('all'); const lead = document.querySelector('#atlas .lead'); if (lead) lead.textContent = 'Turn the Earth, dive into the Gulf, and open a lantern to uncover its legend.';
     document.querySelectorAll('[data-atlas]').forEach(b => b.addEventListener('click', () => b.dataset.atlas === 'tour' ? startTour() : go('gulf')));
     resize(); off.x = off.tx; off.y = off.ty; new ResizeObserver(resize).observe(stage);
     new IntersectionObserver(es => {
-      shown = es[0].isIntersecting; if (!shown) { rest(); return; } wake();
+      shown = es[0].isIntersecting; if (scene) scenes.show(shown); if (!shown) { rest(); return; } wake();
       if (!page && !introDone && es[0].intersectionRatio > .35) fly({ ...HOME, head: 0 }, 3200);
     }, { threshold: [0, .4] }).observe(stage);
   }).catch(() => {});
