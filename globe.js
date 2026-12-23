@@ -111,7 +111,7 @@ void main(){
   float show=smoothstep(1.4,.7,zoom),chosen=0.,edge=0.;
   if(sel>.5&&a0*on[8]>0.){chosen=isSel(q0);vec2 m=vec2(max(pd*3.,.03))/b0.zw;
    edge=max(chosen,max(max(isSel(q0+vec2(m.x,0.)),isSel(q0-vec2(m.x,0.))),max(isSel(q0+vec2(0.,m.y)),isSel(q0-vec2(0.,m.y)))));}
-  c+=GOLD*exp(-bd*bd/(w*w))*.17*show*land*smoothstep(.0,.10,zoom);
+  c+=GOLD*exp(-bd*bd/(w*w))*.17*show*land*known*smoothstep(.0,.10,zoom);
   c+=GOLD*(chosen*.045+edge*(exp(-min(abs(sd),bd)/(pd*7.))*.22+exp(-pow(min(abs(sd),bd)/(w*1.25),2.))*.42))*show*smoothstep(.025,.12,zoom);
   /* clouds high up, thin drifting fog down low */
   if(far>.02){float a=time*.0045;vec3 q=vec3(p.x*cos(a)-p.y*sin(a),p.x*sin(a)+p.y*cos(a),p.z*1.7);
