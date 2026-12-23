@@ -5,17 +5,27 @@ const $ = id => document.getElementById(id);
 const clamp = Phaser.Math.Clamp, lerp = Phaser.Math.Linear;
 
 /* ---------- constants ---------- */
-const STAGE_W = 760, FLOOR = 0, STEP = 1000 / 60;
+const STAGE_W = 760, TALL_W = 667, TALL_X = 391,   // upright phones see a closer, slightly narrower stage
+   FLOOR = 0, STEP = 1000 / 60;
 const GRAVITY = 0.001 * STEP * STEP;                 // what Matter adds to the speed on every step
 const SLING = { x: 112, y: -128 }, BEAN_R = 16;      // y is negative above the floor
 const MIN_SPEED = 5, MAX_SPEED = 16.5;
 const DROPS = 42, DROPS_TO_FILL = 26;
-const POINTS = { crate: 100, pot: 150, lantern: 200, chain: 50, coffee: 1000, spare: 500 };
-const BREAKABLE = ['crate', 'pot', 'lantern'];
+const POINTS = { crate: 100, pot: 150, lantern: 200, jar: 200, beam: 50, gate: 250, stone: 150, shelf: 200, canopy: 100, chain: 50, coffee: 1000, spare: 500 };
+const COINS = { crate: 2, pot: 4, jar: 4, stone: 5, lantern: 3, coin: 5, star: 25 };
+const BREAKABLE = ['crate', 'pot', 'lantern', 'jar', 'stone', 'gate', 'shelf'];   // counted for the third star
+const FRAGILE = ['crate', 'pot', 'lantern', 'jar'];                               // an ordinary bean can break these
+const BURN = { crate: 1.3, beam: 1.3, gate: 1.6, shelf: 1.5, canopy: 1.6, jar: .4 };  // seconds from catching fire to falling apart
+const POWERS = {
+  fire: { name: 'Fire bean', price: 60, after: 1, text: 'Burns wood and ropes. The fire spreads, and oil jars explode.' },
+  bomb: { name: 'Bomb bean', price: 90, after: 2, text: 'Blows up on impact, or when you tap in the air. Breaks stone.' }
+};
+const TITLES = [[0, 'Water Carrier'], [3, 'Coffee Server'], [6, 'Keeper of the Fire'], [10, 'Master of the Dallah'], [15, 'Host of the Last Night']];
+const RIVALS = [['The Guest', 20000], ['The Night Traveller', 17000], ['The Camel Herder', 13500], ['The Well Digger', 10000], ['The Old Neighbour', 7000], ['The Lamp Seller', 4000], ['The Pearl Diver', 2000]];
 /* the height each sprite is shown at, in world units */
-const SHOWN = { guest: 232, cup: 33, dallah: 116, pot: 54, crate: 70, crate2: 70, lantern: 95, bean: 34, beam: 18, sling: 147 };
+const SHOWN = { guest: 232, cup: 33, dallah: 116, pot: 54, crate: 70, crate2: 70, lantern: 95, bean: 34, beam: 18, sling: 147, hood: 232, drink: 232, fire: 48, bomb: 48, coin: 30, jar: 56, stone: 72, gate: 330, shelf: 42 };
 const CAT = { solid: 1, shard: 2 };
-const SOUNDS = { launch: .55, pull: .5, thud: .5, crack: .75, smash: .7, clang: .6, pour: .9, cup: .8, bell: .5, splat: .45, room: .45, breath: .28, boom: .8, puff: .6 };
+const SOUNDS = { launch: .55, pull: .5, thud: .5, crack: .75, smash: .7, clang: .6, pour: .9, cup: .8, bell: .5, splat: .45, room: .45, breath: .28, boom: .8, puff: .6, fire: .5, bomb: .8, coin: .5 };
 
 /* ---------- saved progress ---------- */
 const Progress = {
@@ -27,6 +37,16 @@ const Progress = {
     const d = this.read(), old = this.best(level); d.levels = d.levels || {};
     d.levels[level] = { stars: Math.max(stars, old.stars), score: Math.max(score, old.score) }; this.write(d); return score > old.score;
   },
+  stars() { return LEVELS.reduce((n, _, i) => n + this.best(i).stars, 0); },
+  total() { return LEVELS.reduce((n, _, i) => n + this.best(i).score, 0); },
+  open(i) { return i === 0 || this.best(i - 1).stars > 0; },
+  title(n = this.stars()) { return TITLES.filter(t => n >= t[0]).pop()[1]; },
+  get coins() { return this.read().coins || 0; },
+  addCoins(n) { const d = this.read(); d.coins = Math.max(0, (d.coins || 0) + n); this.write(d); },
+  owned(k) { return (this.read().items || {})[k] || 0; },
+  addItem(k, n) { const d = this.read(); d.items = d.items || {}; d.items[k] = Math.max(0, (d.items[k] || 0) + n); this.write(d); },
+  unlocked(k) { return this.best(POWERS[k].after).stars > 0; },
+  buy(k) { if (!this.unlocked(k) || this.coins < POWERS[k].price) return false; this.addCoins(-POWERS[k].price); this.addItem(k, 1); return true; },
   get muted() { return !!this.read().muted; },
   set muted(v) { const d = this.read(); d.muted = v; this.write(d); }
 };
@@ -40,7 +60,7 @@ class Game extends Phaser.Scene {
     this.load.on('loaderror', f => console.error('Could not load', f.key));
     const tall = innerHeight > innerWidth;
     this.load.image('room', tall ? 'art/room-tall.webp' : 'art/room-wide.webp'); this.roomTall = tall;
-    for (const k of ['guest', 'cup', 'dallah', 'pot', 'crate', 'crate2', 'lantern', 'bean', 'beam', 'sling']) this.load.image(k, `art/${k}.webp`);
+    for (const k of ['guest', 'cup', 'dallah', 'pot', 'crate', 'crate2', 'lantern', 'bean', 'beam', 'sling', 'hood', 'drink', 'fire', 'bomb', 'coin', 'jar', 'stone', 'gate', 'shelf']) this.load.image(k, `art/${k}.webp`);
     for (const k in SOUNDS) this.load.audio(k, `sfx/${k}.mp3`);
   }
 
@@ -56,14 +76,14 @@ class Game extends Phaser.Scene {
     this.scale.on('resize', () => this.layout());
     this.room = this.add.image(0, 0, 'room').setDepth(0);
     this.vignette = this.add.image(0, 0, 'vignette').setDepth(60);
-    this.dark = this.add.rectangle(0, 0, 10, 10, 0x040507).setDepth(55).setAlpha(0);
+    this.dark = this.add.rectangle(0, 0, 10, 10, 0x040507).setDepth(55).setAlpha(0); this.veil = 0;
     this.build(0); this.layout();
-    this.screen = 'menu'; showScreen('menu'); $('load').classList.remove('on');
+    this.screen = 'menu'; Pages.menu(); showScreen('menu'); $('load').classList.remove('on');
   }
 
   /* Shrink the sprites once to the size this screen needs. The graphics chip would otherwise skip pixels and the ink lines would shimmer. */
   fitSprites() {
-    const w = this.scale.width, h = this.scale.height, long = Math.max(w, h), short = Math.min(w, h), s = Math.max(Math.min(short / STAGE_W, long / 860), Math.min(long / STAGE_W, short / 545));
+    const w = this.scale.width, h = this.scale.height, long = Math.max(w, h), short = Math.min(w, h), s = Math.max(Math.min(short / TALL_W, long / 860), Math.min(long / STAGE_W, short / 545));
     for (const k in SHOWN) {
       const img = this.textures.get(k).getSourceImage(), H = Math.ceil(SHOWN[k] * s * 1.1); if (img.height <= H * 1.15) continue;
       const W = Math.round(img.width * H / img.height), c = document.createElement('canvas'); let src = img, sw = img.width, sh = img.height;
@@ -80,6 +100,7 @@ class Game extends Phaser.Scene {
     canvas('dot', 16, 16, c => { c.fillStyle = '#fff'; c.beginPath(); c.arc(8, 8, 7, 0, 7); c.fill(); });
     canvas('vignette', 256, 256, c => { const q = c.createRadialGradient(128, 128, 70, 128, 128, 182); q.addColorStop(0, 'rgba(4,6,8,0)'); q.addColorStop(1, 'rgba(4,6,8,.62)'); c.fillStyle = q; c.fillRect(0, 0, 256, 256); });
     canvas('shard', 40, 36, c => { c.beginPath(); c.moveTo(3, 12); c.lineTo(24, 3); c.lineTo(37, 20); c.lineTo(14, 33); c.closePath(); c.fillStyle = '#b5562c'; c.fill(); c.fillStyle = '#d9743d'; c.beginPath(); c.moveTo(3, 12); c.lineTo(24, 3); c.lineTo(18, 17); c.closePath(); c.fill(); c.lineWidth = 3; c.lineJoin = 'round'; c.strokeStyle = '#150b06'; c.beginPath(); c.moveTo(3, 12); c.lineTo(24, 3); c.lineTo(37, 20); c.lineTo(14, 33); c.closePath(); c.stroke(); });
+    canvas('chip', 40, 36, c => { const path = () => { c.beginPath(); c.moveTo(4, 14); c.lineTo(18, 3); c.lineTo(36, 11); c.lineTo(33, 29); c.lineTo(11, 33); c.closePath(); }; path(); c.fillStyle = '#5d5650'; c.fill(); c.fillStyle = '#857c70'; c.beginPath(); c.moveTo(4, 14); c.lineTo(18, 3); c.lineTo(36, 11); c.lineTo(17, 18); c.closePath(); c.fill(); path(); c.lineWidth = 3.5; c.lineJoin = 'round'; c.strokeStyle = '#120e0b'; c.stroke(); });
     /* mud-brick plinth, drawn at 2x */
     canvas('plinth', 180, 480, c => {
       const q = c.createLinearGradient(0, 0, 180, 0); q.addColorStop(0, '#8a5b34'); q.addColorStop(.22, '#6b4428'); q.addColorStop(.7, '#40291b'); q.addColorStop(1, '#232322'); c.fillStyle = q; c.fillRect(14, 6, 152, 472);
@@ -92,24 +113,24 @@ class Game extends Phaser.Scene {
   /* ---------- camera: fixed side view, whole stage always visible ---------- */
   layout() {
     const w = this.scale.width, h = this.scale.height, tall = h > w, cam = this.cameras.main; if (!w || !h) return;
-    const s = this.s = Math.min(w / STAGE_W, h / (tall ? 860 : 545)), floorAt = tall ? .69 : .87;
+    const s = this.s = Math.min(w / (tall ? TALL_W : STAGE_W), h / (tall ? 860 : 545)), mid = this.mid = tall ? TALL_X : STAGE_W / 2, floorAt = tall ? .69 : .87;
     /* the camera zooms around its centre; this puts the floor line at floorAt of the height */
-    cam.setZoom(s); cam.setScroll(STAGE_W / 2 - w / 2, -(h * floorAt - h / 2) / s - h / 2); this.vw = w / s; this.vh = h / s; this.top = -h * floorAt / s;
-    const cx = STAGE_W / 2, cy = this.top + this.vh / 2;
+    cam.setZoom(s); cam.setScroll(mid - w / 2, -(h * floorAt - h / 2) / s - h / 2); this.vw = w / s; this.vh = h / s; this.top = -h * floorAt / s;
+    const cx = mid, cy = this.top + this.vh / 2;
     if (this.roomTall !== tall) { const key = tall ? 'room-tall' : 'room-wide'; this.roomTall = tall; const use = () => { this.room.setTexture(key); this.fitRoom(); }; if (this.textures.exists(key)) use(); else { this.load.image(key, `art/${key}.webp`); this.load.once('complete', use); this.load.start(); } }
     this.fitRoom(); this.vignette.setPosition(cx, cy).setDisplaySize(this.vw + 4, this.vh + 4); this.dark.setPosition(cx, cy).setSize(this.vw + 8, this.vh + 8);
   }
   fitRoom() {
     const tall = this.room.height > this.room.width, k = Math.max(this.vw / this.room.width, this.vh / this.room.height) * (tall ? 1.14 : 1.005), line = tall ? .735 : .845, h = this.room.height * k;
-    const y = clamp(FLOOR - line * h, this.top + this.vh - h, this.top); this.room.setOrigin(.5, 0).setScale(k).setPosition(STAGE_W / 2, y);
+    const y = clamp(FLOOR - line * h, this.top + this.vh - h, this.top); this.room.setOrigin(.5, 0).setScale(k).setPosition(this.mid, y);
   }
 
   /* ---------- level ---------- */
   build(index) {
-    if (this.things) { this.things.forEach(o => o.destroy()); this.matter.world.remove(this.matter.world.getAllBodies()); }
+    if (this.things) { this.things.forEach(o => o.destroy()); this.matter.world.remove(this.matter.world.getAllConstraints()); this.matter.world.remove(this.matter.world.getAllBodies()); }
     this.tweens.killAll(); this.time.removeAllEvents();
     const L = this.level = LEVELS[index]; this.index = index; this.things = []; this.solids = []; this.shards = []; this.drops = []; this.bean = null; this.trail = [];
-    Object.assign(this, { drag: null, beans: L.beans, used: 0, score: 0, broken: 0, breakable: L.objects.filter(o => BREAKABLE.includes(o.type)).length, over: false, tipped: false, filled: 0, poured: 0, pourWait: 0, idle: 0, slow: 1, slowFor: 0, acc: 0, ready: 0, clock: 0, light: 1, lastBreak: -9, chain: 0 });
+    Object.assign(this, { drag: null, beans: L.beans, used: 0, score: 0, broken: 0, breakable: L.objects.filter(o => BREAKABLE.includes(o.type)).length, over: false, tipped: false, filled: 0, poured: 0, pourWait: 0, idle: 0, slow: 1, slowFor: 0, acc: 0, ready: 0, clock: 0, light: 1, veil: 0, lastBreak: -9, chain: 0, power: null, coins: 0, burning: [], ropes: [], coinList: [], pending: 0, gift: { fire: 0, bomb: 0, ...L.gift } });
     const own = o => { this.things.push(o); return o; }, M = this.matter;
     own({ destroy() {} });
     M.add.rectangle(STAGE_W / 2, FLOOR + 60, 3000, 120, { isStatic: true, friction: .9, label: 'floor' });
@@ -125,13 +146,18 @@ class Game extends Phaser.Scene {
     this.cup = own(this.add.image(cupX, -133, 'cup').setOrigin(.5, 1).setDisplaySize(40, 32.4).setDepth(12)); this.cupTop = -133 - 32;
     this.coffee = own(this.add.graphics().setDepth(13));
 
+    this.hood = own(this.add.image(0, 0, 'hood').setOrigin(.601, .311).setDepth(10.5)); this.hood.setScale(232 / this.hood.height); this.hoodY = this.guest.y - 232 * .689;
+    this.hood.setPosition(this.guest.x + this.guest.displayWidth * .601, this.hoodY); this.hoodTurn = 0;
+
     /* plinth and the dallah, which tips around one corner of its base */
     own(this.add.image(D.x + 5, FLOOR + 1, 'plinth').setOrigin(1, 1).setDisplaySize(84, D.y + 1).setDepth(8));
     M.add.rectangle(D.x - 37, -D.y / 2, 74, D.y, { isStatic: true, friction: .6, label: 'plinth' });
     this.pot = { a: 0, v: 0, x: D.x - 3, y: -D.y, body: M.add.rectangle(0, 0, 44, 92, { isStatic: true, friction: .4, label: 'dallah' }) };
     this.pot.img = own(this.add.image(0, 0, 'dallah').setOrigin(.585, .992).setDepth(11)); this.pot.img.setScale(116 / this.pot.img.height); this.placePot();
 
+    this.ropeArt = own(this.add.graphics().setDepth(14));
     for (const o of L.objects) this.solids.push(own(this.makeObject(o)));
+    for (const [x, y] of L.coins || []) this.coinList.push(own(this.add.image(x, -y, 'coin').setDepth(16)));
 
     /* slingshot */
     this.bandBack = own(this.add.graphics().setDepth(19)); own(this.add.image(SLING.x, FLOOR + 5, 'sling').setOrigin(.5, 1).setDisplaySize(94, 147).setDepth(20)); this.bandFront = own(this.add.graphics().setDepth(23));
@@ -140,6 +166,8 @@ class Game extends Phaser.Scene {
     this.fx = own(this.add.particles(0, 0, 'dot', { speed: { min: 60, max: 260 }, angle: { min: 200, max: 340 }, gravityY: 700, lifespan: 600, scale: { start: .3, end: 0 }, tint: 0x9a5a28, emitting: false }).setDepth(30));
     this.dust = own(this.add.particles(0, 0, 'puff', { speed: { min: 10, max: 70 }, lifespan: 700, scale: { start: .5, end: 1.3 }, alpha: { start: .4, end: 0 }, tint: 0xb08a62, emitting: false }).setDepth(29));
     this.sparks = own(this.add.particles(0, 0, 'dot', { speed: { min: 40, max: 230 }, lifespan: 700, gravityY: 260, scale: { start: .28, end: 0 }, tint: 0xffc562, blendMode: 'ADD', emitting: false }).setDepth(41));
+    this.flames = own(this.add.particles(0, 0, 'puff', { speedX: { min: -14, max: 14 }, speedY: { min: -120, max: -50 }, lifespan: { min: 260, max: 520 }, scale: { start: .52, end: .05 }, alpha: { start: .85, end: 0 }, tint: [0xffd27a, 0xff9a35, 0xff6a1c, 0xff8a2a], blendMode: 'ADD', emitting: false }).setDepth(26));
+    this.smoke = own(this.add.particles(0, 0, 'puff', { speedX: { min: -20, max: 20 }, speedY: { min: -90, max: -40 }, lifespan: 1100, scale: { start: .4, end: 1.5 }, alpha: { start: .3, end: 0 }, tint: 0x17130f, emitting: false }).setDepth(25));
     this.dark.setAlpha(0); hud(this);
   }
 
@@ -149,15 +177,30 @@ class Game extends Phaser.Scene {
     if (o.type === 'beam') { g = M.image(o.x, -o.y, 'beam', null, { density: .0008, friction: .6, restitution: .05 }); g.setDisplaySize(o.w, o.h); g.hp = Infinity; }
     if (o.type === 'pot') { g = M.image(o.x, -o.y - 27, 'pot'); g.setDisplaySize(50, 54); g.setBody({ type: 'rectangle', width: 46, height: 54 }, { density: .001, friction: .5, restitution: .1, chamfer: { radius: 12 } }); g.hp = 1; }
     if (o.type === 'lantern') { g = M.image(o.x, -o.y - 31, 'lantern'); g.setDisplaySize(32, 62); g.setBody({ type: 'rectangle', width: 28, height: 62 }, { density: .001, friction: .6, restitution: .1 }); g.hp = 1; g.glow = this.add.image(o.x, -o.y - 26, 'glow').setBlendMode('ADD').setDepth(17).setScale(.9).setAlpha(.6); this.things.push(g.glow); }
+    if (o.type === 'jar') { g = M.image(o.x, -o.y - 27, 'jar'); g.setDisplaySize(45, 55); g.setBody({ type: 'rectangle', width: 40, height: 54 }, { density: .001, friction: .6, restitution: .05, chamfer: { radius: 8 } }); g.hp = 1; }
+    if (o.type === 'stone') { g = M.image(o.x, -o.y, 'stone', null, { density: .0022, friction: .8, restitution: 0 }); g.setDisplaySize(o.size, o.size); g.setStatic(true); g.hp = Infinity; }
+    if (o.type === 'gate') { g = M.image(o.x, -o.y, 'gate', null, { density: .001, friction: .7 }); g.setDisplaySize(o.w, o.h); g.setStatic(true); g.hp = Infinity; }
+    if (o.type === 'canopy') { g = M.image(o.x, -o.y, 'beam', null, { density: .001, friction: .7 }); g.setDisplaySize(o.w, o.h); g.setStatic(true); g.hp = Infinity; for (const k of [-.4, .4]) this.ropes.push({ g, off: { x: o.w * k, y: 0 }, x: o.x + o.w * k, y: -1300 }); }
+    if (o.type === 'shelf') { g = M.image(o.x, -o.y, 'shelf'); g.setDisplaySize(o.w, o.w * .308); g.setBody({ type: 'rectangle', width: o.w, height: o.w * .15 }, { density: .0012, friction: .9, restitution: 0 }); g.setOrigin(.5, .72); g.hp = Infinity; for (const k of [-.4, .4]) this.hang(g, { x: o.w * k, y: -o.w * .15 }, o.x + o.w * k, -o.y - o.rope); }
+    if (o.hang) this.hang(g, { x: 0, y: -29 }, o.x - o.hang * .5, -o.y - 60 - o.hang * .87);
+    g.w = g.body.bounds.max.x - g.body.bounds.min.x; g.h = g.body.bounds.max.y - g.body.bounds.min.y;
     g.kind = o.type; g.setDepth(15); g.setCollisionCategory(CAT.solid); g.setCollidesWith(CAT.solid); g.body.label = o.type; return g;
   }
+
+  /* a rope from a fixed point above to a point on the object; fire can cut it */
+  hang(g, off, x, y) { const len = Math.hypot(g.x + off.x - x, g.y + off.y - y), con = this.matter.add.worldConstraint(g.body || g, len, .9, { pointA: { x, y }, pointB: { ...off }, damping: .02 }); g.setFrictionAir(g.kind === 'shelf' ? .02 : 0); g.hung = (g.hung || 0) + 1; this.ropes.push({ g, off, x, y, con }); }
+  ropeEnd(r) { const c = Math.cos(r.g.rotation), s = Math.sin(r.g.rotation); return { x: r.g.x + r.off.x * c - r.off.y * s, y: r.g.y + r.off.x * s + r.off.y * c }; }
+  cut(r) { if (r.con) this.matter.world.removeConstraint(r.con); r.gone = true; if (r.g.active && r.g.hung) r.g.hung--; }
 
   placePot() { const p = this.pot, c = Math.cos(p.a), s = Math.sin(p.a), lx = -22, ly = -46; p.img.setPosition(p.x, p.y).setRotation(p.a); this.matter.body.setPosition(p.body, { x: p.x + lx * c - ly * s, y: p.y + lx * s + ly * c }); this.matter.body.setAngle(p.body, p.a); }
   spout() { const p = this.pot, c = Math.cos(p.a), s = Math.sin(p.a), x = 40, y = -69; return { x: p.x + x * c - y * s, y: p.y + x * s + y * c }; }
 
   /* ---------- slingshot: drag anywhere ---------- */
   get canShoot() { return this.screen === 'play' && !this.over && !this.tipped && this.beans > 0; }
-  grab(p) { if (this.drag || !this.canShoot) return; this.drag = { id: p.id, x0: p.x, y0: p.y, x: p.x, y: p.y, sounded: false }; }
+  get flying() { const b = this.bean; return b && b.body && !b.spent && b.age < 5 ? b : null; }
+  has(k) { return this.gift[k] + Progress.owned(k); }
+  choose(k) { if (!this.canShoot) return; if (this.power === k) this.power = null; else if (this.has(k)) { this.power = k; hint(k === 'fire' ? 'Fire bean: aim at wood or oil.' : 'Bomb bean: tap to blow it up.', 3); } else if (Progress.unlocked(k)) { if (Progress.coins >= POWERS[k].price) { Progress.buy(k); this.power = k; this.play('coin'); } else hint(`You need ${POWERS[k].price} coins.`, 2.5); } hud(this); }
+  grab(p) { const f = this.flying; if (f && f.power === 'bomb') { this.detonate(f); return; } if (this.drag || !this.canShoot) return; this.drag = { id: p.id, x0: p.x, y0: p.y, x: p.x, y: p.y, sounded: false }; }
   pull(p) { const d = this.drag; if (!d || p.id !== d.id) return; d.x = p.x; d.y = p.y; if (!d.sounded && this.aim().power > .25) { d.sounded = true; this.play('pull'); } }
   aim() {
     const d = this.drag; if (!d) return { power: 0 }; const dx = d.x0 - d.x, dy = d.y0 - d.y, len = Math.hypot(dx, dy), full = Math.min(this.scale.width * .36, this.scale.height * .32, 150 * DPR()), power = clamp(len / full, 0, 1);
@@ -165,8 +208,9 @@ class Game extends Phaser.Scene {
   }
   release(p) { const d = this.drag; if (!d || p.id !== d.id) return; const a = this.aim(); this.drag = null; if (a.power > .1 && this.canShoot) this.launch(a.vx, a.vy); }
   launch(vx, vy) {
-    if (this.bean) this.retire(this.bean); const b = this.bean = this.matter.add.image(SLING.x, SLING.y, 'bean'); b.setDisplaySize(30, 34); b.setCircle(BEAN_R, { density: .0042, friction: .5, frictionAir: 0, restitution: .25, label: 'bean' }); b.setCollisionCategory(CAT.solid); b.setCollidesWith(CAT.solid); b.setDepth(24); b.kind = 'bean'; b.age = 0; b.setVelocity(vx, vy); b.setAngularVelocity(.12); this.things.push(b);
-    this.beans--; this.used++; this.ready = .45; this.idle = 0; this.trail = []; this.trailOn = true; this.chain = 0; this.play('launch'); buzz(12); hud(this); hint('');
+    const kind = this.power; if (kind) { if (this.gift[kind]) this.gift[kind]--; else Progress.addItem(kind, -1); this.power = null; }
+    if (this.bean) this.retire(this.bean); const b = this.bean = this.matter.add.image(SLING.x, SLING.y, kind || 'bean'); b.power = kind; b.setDisplaySize(...(kind ? [32, 46] : [30, 34])); b.setCircle(BEAN_R, { density: .0042, friction: .5, frictionAir: 0, restitution: .25, label: 'bean' }); b.setCollisionCategory(CAT.solid); b.setCollidesWith(CAT.solid); if (kind) b.setOrigin(.5, .62); b.setDepth(24); b.kind = 'bean'; b.age = 0; b.setVelocity(vx, vy); b.setAngularVelocity(.12); this.things.push(b);
+    this.beans--; this.used++; this.ready = .45; this.idle = 0; this.trail = []; this.trailOn = true; this.chain = 0; if (kind) this.play('fire', .5); this.play('launch'); buzz(12); hud(this); hint('');
   }
   retire(b) { this.time.delayedCall(2200, () => this.fade(b)); }
   fade(b) { if (this.bean === b) this.bean = null; if (!b.body || !b.active) return; b.setCollidesWith(0); b.setSensor(true); this.tweens.add({ targets: b, alpha: 0, duration: 250, onComplete: () => b.destroy() }); }
@@ -175,30 +219,84 @@ class Game extends Phaser.Scene {
   hit(A, B) {
     if (this.screen !== 'play' && !this.over) return;
     const speed = Math.hypot(A.velocity.x - B.velocity.x, A.velocity.y - B.velocity.y), ga = A.gameObject, gb = B.gameObject; if (speed < 1.2) return;
-    if (ga === this.bean || gb === this.bean) this.trailOn = false;
+    if (ga === this.bean || gb === this.bean) { this.trailOn = false; const b = this.bean; if (b && b.power === 'bomb' && !b.spent) (this.after = this.after || []).push(() => this.detonate(b)); }
     for (const [me, other] of [[A, B], [B, A]]) {
       if (me.label === 'dallah' && !other.isStatic) this.knockPot(other, speed);
-      const g = me.gameObject; if (!g || g.dead || !BREAKABLE.includes(g.kind)) continue;
-      const byBean = other.label === 'bean', force = speed * (byBean ? 1.5 : other.isStatic ? .85 : 1), limit = g.kind === 'crate' ? 6.2 : 4.6; if (force < limit || this.clock < .4) continue;
+      const g = me.gameObject; if (!g || g.dead || !FRAGILE.includes(g.kind)) continue;
+      const byBean = other.label === 'bean'; if (byBean && other.gameObject && other.gameObject.power === 'fire' && BURN[g.kind]) { (this.after = this.after || []).push(() => this.ignite(g)); continue; }
+      const force = speed * (byBean ? 1.5 : other.isStatic ? .85 : 1), limit = g.kind === 'crate' ? 6.2 : 4.6; if (force < limit || this.clock < .4) continue;
       g.hp -= force > limit * 1.75 ? 2 : 1; const vel = byBean ? { ...other.velocity } : null, bean = other.gameObject;
       /* change bodies only after the physics step has finished */
       (this.after = this.after || []).push(() => { if (g.dead) return; if (g.hp > 0) { g.setTexture('crate2'); g.setDisplaySize(g.displayWidth, g.displayHeight); this.play('thud'); return; } this.smash(g, byBean); if (vel && bean && bean.body) bean.setVelocity(vel.x * .85, vel.y * .85); });
     }
-    if (speed > 2.4 && this.clock - (this.lastThud || 0) > .07) { this.lastThud = this.clock; const wood = [A, B].some(b => /crate|beam|plinth/.test(b.label)); if (wood) this.play('thud', clamp(speed / 9, .2, 1)); else if ([A, B].some(b => b.label === 'dallah')) this.play('clang', clamp(speed / 9, .3, 1)); }
+    if (speed > 2.4 && this.clock - (this.lastThud || 0) > .07) { this.lastThud = this.clock; const wood = [A, B].some(b => /crate|beam|plinth|gate|shelf|canopy|stone/.test(b.label)); if (wood) this.play('thud', clamp(speed / 9, .2, 1)); else if ([A, B].some(b => b.label === 'dallah')) this.play('clang', clamp(speed / 9, .3, 1)); }
   }
-  smash(g, direct) {
-    g.dead = true; this.broken++; const { x, y } = g, v = g.body.velocity, wood = g.kind === 'crate', chained = !direct || this.clock - this.lastBreak < .35; this.lastBreak = this.clock;
-    for (let i = 0; i < (wood ? 6 : 7); i++) {
-      const s = this.matter.add.image(x + Phaser.Math.Between(-18, 18), y + Phaser.Math.Between(-18, 18), wood ? 'beam' : 'shard'), w = wood ? Phaser.Math.Between(26, 46) : Phaser.Math.Between(13, 22), h = wood ? 9 : w * .9;
-      s.setDisplaySize(w, h); s.setBody({ type: 'rectangle', width: w, height: h }, { density: .0005, friction: .7, restitution: .25 }); s.setCollisionCategory(CAT.shard); s.setCollidesWith(CAT.solid); s.setDepth(16); if (g.kind === 'lantern') s.setTint(0xd8b060);
+  smash(g, direct, burnt) {
+    if (g.dead) return; g.dead = true; if (BREAKABLE.includes(g.kind)) this.broken++; const { x, y } = g, v = { ...g.body.velocity }, stone = g.kind === 'stone', wood = BURN[g.kind] && g.kind !== 'jar', long = g.h > 120 || g.w > 100, chained = !direct || this.clock - this.lastBreak < .35; this.lastBreak = this.clock; this.chain++;
+    const count = long ? 9 : 6, key = wood ? 'beam' : stone ? 'chip' : 'shard';
+    for (let i = 0; i < count; i++) {
+      const s = this.matter.add.image(x + Phaser.Math.FloatBetween(-.4, .4) * g.w, y + Phaser.Math.FloatBetween(-.4, .4) * g.h, key), w = wood ? Phaser.Math.Between(26, long ? 60 : 46) : Phaser.Math.Between(13, stone ? 28 : 22), h = wood ? 9 : w * .9;
+      s.setDisplaySize(w, h); s.setBody({ type: 'rectangle', width: w, height: h }, { density: .0005, friction: .7, restitution: .25 }); s.setCollisionCategory(CAT.shard); s.setCollidesWith(CAT.solid); s.setDepth(16); if (burnt && wood) s.setTint(0x4a3a30); else if (g.kind === 'lantern') s.setTint(0xd8b060); else if (g.kind === 'jar') s.setTint(0x6a5a55);
       s.setVelocity(v.x * .5 + Phaser.Math.FloatBetween(-3, 3), v.y * .4 - Phaser.Math.FloatBetween(1, 5)); s.setAngularVelocity(Phaser.Math.FloatBetween(-.3, .3)); s.body.collisionFilter.mask = 0; this.shards.push(s); this.things.push(s);
       this.tweens.add({ targets: s, alpha: 0, delay: 1500 + i * 90, duration: 500, onComplete: () => { s.destroy(); } });
     }
-    this.dust.explode(wood ? 9 : 6, x, y); if (g.glow) { this.sparks.explode(26, x, y); g.glow.setVisible(false); this.play('puff'); }
-    this.play(wood ? 'crack' : 'smash'); buzz(18); let pts = POINTS[g.kind]; if (chained) pts += POINTS.chain; this.add_(pts, x, y - 20, chained ? 'Chain +' + pts : '+' + pts); g.destroy();
+    this.dust.explode(wood ? 9 : 6, x, y); if (g.glow) { this.sparks.explode(26, x, y); g.glow.setVisible(false); if (g.kind === 'lantern') this.play('puff'); }
+    this.play(wood || stone ? 'crack' : 'smash'); buzz(18); let pts = POINTS[g.kind]; if (chained) pts += POINTS.chain; this.earn(COINS[g.kind] || 0);
+    this.add_(pts, x, y - 20, this.chain > 2 ? `Chain x${this.chain}  +${pts}` : '+' + pts, this.chain > 4);
+    for (const r of this.ropes) if (r.g === g && !r.gone) this.cut(r);
+    /* whatever a fixed stone or gate was carrying is free to fall now */
+    if (stone) for (const o of this.solids) if (o.kind === 'stone' && !o.dead && Math.abs(o.x - x) < 40 && o.y < y) o.setStatic(false);
+    if (g.kind === 'lantern') this.igniteNear(x, y, 72);
+    g.destroy();
+  }
+
+  /* ---------- fire and explosions ---------- */
+  /* distance from a point to the edge of a boxy object */
+  gap(g, x, y) { const c = Math.cos(-g.rotation), s = Math.sin(-g.rotation), dx = x - g.x, dy = y - g.y; return Math.hypot(Math.max(Math.abs(dx * c - dy * s) - g.w / 2, 0), Math.max(Math.abs(dx * s + dy * c) - g.h / 2, 0)); }
+  ropeGap(r, x, y) { const e = this.ropeEnd(r), dx = e.x - r.x, dy = e.y - r.y, k = clamp(((x - r.x) * dx + (y - r.y) * dy) / (dx * dx + dy * dy), 0, 1); return Math.hypot(x - r.x - dx * k, y - r.y - dy * k); }
+  igniteNear(x, y, d) { for (const g of this.solids) if (!g.dead && BURN[g.kind] && this.gap(g, x, y) < d) this.ignite(g); for (const r of this.ropes) if (r.con && !r.gone && r.burn === undefined && this.ropeGap(r, x, y) < d * .7) r.burn = 0; }
+  ignite(g) {
+    if (g.dead || g.burn !== undefined || !BURN[g.kind]) return; g.burn = 0; this.burning.push(g); if (this.clock - (this.lastFire || -9) > .5 || this.clock < this.lastFire) { this.lastFire = this.clock; this.play('fire'); }
+    if (!g.glow) this.keep(g.glow = this.add.image(g.x, g.y, 'glow').setBlendMode('ADD').setDepth(17).setAlpha(.6)); g.glow.setScale(Math.max(1, Math.max(g.w, g.h) / 130));
+  }
+  stepFire(dt) {
+    const b = this.bean; if (b && b.body && b.power === 'fire' && b.age < 2.5) this.igniteNear(b.x, b.y, BEAN_R + 5);
+    this.fireTick = (this.fireTick || 0) + 1;
+    for (const g of this.burning) {
+      if (g.dead) continue; g.burn += dt; const k = g.burn / BURN[g.kind], c = Math.round(lerp(255, 90, clamp(k, 0, 1))); g.setTint(Phaser.Display.Color.GetColor(c, c * .9, c * .82));
+      if (g.kind === 'jar') { if (k >= 1) { const { x, y } = g; this.smash(g, false, true); this.blast(x, y, 118, true); } continue; }
+      /* flames climb: they reach a little further up than sideways */
+      if (g.burn > .35 && this.fireTick % 5 === 0) { const n = Math.ceil(Math.max(g.w, g.h) / 40), cs = Math.cos(g.rotation), sn = Math.sin(g.rotation); for (let i = 0; i <= n; i++) for (const e of [-.5, .5]) { const lx = g.w >= g.h ? (i / n - .5) * g.w : e * g.w, ly = g.w >= g.h ? e * g.h : (i / n - .5) * g.h; this.igniteNear(g.x + lx * cs - ly * sn, g.y + lx * sn + ly * cs - 4, 13); } }
+      if (k >= 1) this.smash(g, false, true);
+    }
+    this.burning = this.burning.filter(g => !g.dead);
+    for (const r of this.ropes) if (r.burn !== undefined && !r.gone && (r.burn += dt) > .45) this.cut(r);
+    this.ropes = this.ropes.filter(r => !r.gone);
+  }
+  detonate(b) { if (b.spent || !b.body) return; b.spent = true; const { x, y } = b; this.blast(x, y, 125, false); b.setCollidesWith(0); b.setVisible(false); this.fade(b); }
+  blast(x, y, R, fiery) {
+    this.play('bomb'); buzz([30, 30, 90]); this.slowFor = Math.max(this.slowFor, .28); this.sparks.explode(46, x, y); this.smoke.explode(14, x, y); this.dust.explode(12, x, y); for (let i = 0; i < 16; i++) this.flames.emitParticleAt(x + Phaser.Math.Between(-46, 46), y + Phaser.Math.Between(-40, 40), 1);
+    const f = this.keep(this.add.image(x, y, 'glow').setBlendMode('ADD').setDepth(42).setScale(.5)); this.tweens.add({ targets: f, scale: R / 42, alpha: 0, duration: 420, ease: 'Cubic.easeOut', onComplete: () => f.destroy() });
+    const ring = this.keep(this.add.circle(x, y, R, 0, 0).setStrokeStyle(5, 0xffd9a0, .8).setDepth(42).setScale(.2)); this.tweens.add({ targets: ring, scale: 1, alpha: 0, duration: 330, ease: 'Cubic.easeOut', onComplete: () => ring.destroy() });
+    for (const g of [...this.solids]) {
+      if (g.dead) continue; const d = this.gap(g, x, y); if (d > R) continue;
+      if (g.kind === 'jar') { this.ignite(g); continue; }
+      if (d < R * (g.kind === 'stone' ? .55 : g.kind === 'gate' ? .3 : .45)) { this.smash(g, false, fiery); continue; }
+      if (fiery && d < R * .75) this.ignite(g); if (g.body.isStatic) continue; const n = Math.hypot(g.x - x, g.y - y) || 1, k = (1 - d / R) * 13; g.setVelocity(g.body.velocity.x + (g.x - x) / n * k, g.body.velocity.y + (g.y - y) / n * k - 1.5);
+    }
+    for (const r of this.ropes) if (r.con && !r.gone && this.ropeGap(r, x, y) < R * .4) this.cut(r);
+    const p = this.pot, px = p.x - 22, py = p.y - 46, d = Math.hypot(px - x, py - y); if (!this.tipped && d < R + 24) { p.v += (x < px + 8 ? 1 : -.5) * lerp(5.4, 3.3, d / (R + 24)); this.play('clang'); }
+  }
+
+  /* ---------- coins ---------- */
+  earn(n) { if (n) { this.coins += n; hud(this); } }
+  stepCoins() {
+    const b = this.bean; if (!b || !b.body || b.spent) return;
+    for (const c of this.coinList) if (!c.got && Math.hypot(c.x - b.x, c.y - b.y) < 36) { c.got = true; this.earn(COINS.coin); this.play('coin'); this.sparks.explode(10, c.x, c.y); this.pop(c.x, c.y - 16, `+${COINS.coin} coins`); this.tweens.add({ targets: c, y: c.y - 50, alpha: 0, duration: 380, onComplete: () => c.destroy() }); }
+    this.coinList = this.coinList.filter(c => !c.got);
   }
   add_(n, x, y, text, big) { this.score += n; hud(this); this.pop(x, y, text, big); }
-  pop(x, y, text, big) { const c = this.cameras.main, e = document.createElement('div'); e.className = 'pop' + (big ? ' big' : ''); e.textContent = text; e.style.left = clamp(((x - c.scrollX - c.width / 2) * c.zoom + c.width / 2) / DPR(), 60, innerWidth - 60) + 'px'; e.style.top = ((y - c.scrollY - c.height / 2) * c.zoom + c.height / 2) / DPR() + 'px'; $('ui').append(e); setTimeout(() => e.remove(), 1000); }
+  pop(x, y, text, big) { const c = this.cameras.main, e = document.createElement('div'); e.className = 'pop' + (big ? ' big' : ''); e.textContent = text; if (text.startsWith('Chain')) { for (const o of document.querySelectorAll('.pop.chain')) o.remove(); e.classList.add('chain'); } const edge = big ? 135 : 60; e.style.left = clamp(((x - c.scrollX - c.width / 2) * c.zoom + c.width / 2) / DPR(), edge, innerWidth - edge) + 'px'; e.style.top = ((y - c.scrollY - c.height / 2) * c.zoom + c.height / 2) / DPR() + 'px'; $('ui').append(e); setTimeout(() => e.remove(), 1000); }
 
   /* ---------- the dallah ---------- */
   knockPot(other, speed) {
@@ -228,11 +326,14 @@ class Game extends Phaser.Scene {
   win() {
     if (this.over) return; this.over = true; this.play('bell'); this.play('cup'); buzz([20, 40, 60]); const c = this.cup; this.sparks.explode(34, c.x, this.cupTop); this.add_(POINTS.coffee, c.x, this.cupTop - 70, 'Coffee served +1000', true);
     this.time.delayedCall(900, () => { if (this.beans) this.add_(this.beans * POINTS.spare, SLING.x + 40, SLING.y - 60, this.beans + (this.beans > 1 ? ' beans left +' : ' bean left +') + this.beans * POINTS.spare); });
-    this.time.delayedCall(2300, () => { const share = this.broken / this.breakable, few = this.used <= this.level.par, stars = 1 + (few ? 1 : 0) + (few && share >= this.level.destruction ? 1 : 0); this.screen = 'result'; showResult(this, true, stars, Progress.record(this.index, stars, this.score)); });
+    /* he drinks: the light goes down, and when it comes back the cup is at the hood */
+    const D = 1500; this.tweens.add({ targets: this, veil: 1, duration: 650, delay: D, yoyo: true, hold: 250, ease: 'Sine.easeInOut' });
+    this.time.delayedCall(D + 760, () => { this.guest.setTexture('drink'); this.guest.setScale(this.guestK = 232 / this.guest.height); for (const o of [this.hood, this.cup, this.coffee]) o.setVisible(false); });
+    this.time.delayedCall(4300, () => { const share = this.broken / this.breakable, few = this.used <= this.level.par, stars = 1 + (few ? 1 : 0) + (few && share >= this.level.destruction ? 1 : 0); this.screen = 'result'; const before = { stars: Progress.best(this.index).stars, title: Progress.title() }, best = Progress.record(this.index, stars, this.score); this.coins += Math.max(0, stars - before.stars) * COINS.star; Progress.addCoins(this.coins); showResult(this, true, stars, best, before); });
   }
   lose() {
     if (this.over) return; this.over = true; this.play('boom'); this.play('puff'); buzz([60, 60, 200]); hud(this);
-    this.tweens.add({ targets: this, light: 0, duration: 1700 }); this.time.delayedCall(2300, () => { this.screen = 'result'; showResult(this, false, 0, false); });
+    this.tweens.add({ targets: this, light: 0, duration: 1700 }); this.time.delayedCall(2300, () => { this.screen = 'result'; Progress.addCoins(this.coins); showResult(this, false, 0, false, { stars: 0, title: Progress.title() }); });
   }
 
   /* ---------- clock ---------- */
@@ -242,23 +343,36 @@ class Game extends Phaser.Scene {
     let n = 0; while (this.acc >= STEP && n++ < 5) { this.acc -= STEP; this.fixed(STEP / 1000); } if (n >= 5) this.acc = 0; this.paint(dt);
   }
   fixed(dt) {
-    this.clock += dt; this.matter.world.step(STEP); if (this.after) { const q = this.after; this.after = null; q.forEach(f => f()); } this.stepPot(dt); this.stepCoffee(dt);
+    this.clock += dt; this.matter.world.step(STEP); if (this.after) { const q = this.after; this.after = null; q.forEach(f => f()); } this.stepFire(dt); this.stepCoins(); this.stepPot(dt); this.stepCoffee(dt);
     if (this.ready > 0) this.ready -= dt;
     for (const s of this.shards) if (s.body && s.body.collisionFilter.mask === 0 && s.body.velocity.y > 0 && s.y > FLOOR - 26) s.body.collisionFilter.mask = CAT.solid;
-    this.shards = this.shards.filter(s => s.body); this.solids = this.solids.filter(s => { if (s.dead) return false; if (s.x < -400 || s.x > 1200) { s.dead = true; s.destroy(); return false; } return true; });
+    this.shards = this.shards.filter(s => s.body); this.solids = this.solids.filter(s => { if (s.dead) return false; if (s.x < -400 || s.x > 1200) { for (const r of this.ropes) if (r.g === s) this.cut(r); s.dead = true; s.destroy(); return false; } return true; });
     const b = this.bean; if (b && b.body) { b.age += dt; if (this.trailOn && Math.floor(b.age / .05) > this.trail.length) this.trail.push([b.x, b.y]); if (b.x > this.guest.x + 60 && !b.through && b.y > -230) { b.through = true; this.dust.explode(8, b.x, b.y); } if (b.age > 5 || b.x > 1300 || b.x < -300) this.fade(b); }
     /* out of beans: wait until everything has settled, then the cup stays empty */
-    if (this.screen === 'play' && !this.over && !this.tipped && !this.beans) { const moving = this.pot.a > .02 || (b && b.body && Math.hypot(b.body.velocity.x, b.body.velocity.y) > .5) || this.solids.some(s => s.body.speed > .6); this.idle = moving ? 0 : this.idle + dt; if (this.idle > 1.2) this.lose(); }
+    if (this.screen === 'play' && !this.over && !this.tipped && !this.beans) { const moving = this.pot.a > .02 || (b && b.body && Math.hypot(b.body.velocity.x, b.body.velocity.y) > .5) || this.burning.length || this.ropes.some(r => r.burn !== undefined) || this.solids.some(s => !s.hung && s.body.speed > .6); this.idle = moving ? 0 : this.idle + dt; if (this.idle > 1.2) this.lose(); }
   }
 
   paint(dt) {
     const t = this.time.now / 1000, a = this.drag ? this.aim() : null, flick = 1 + .05 * Math.sin(t * 9) + .035 * Math.sin(t * 14.3);
     /* the light sinks a little with every bean used */
-    const mood = this.over ? 1 : lerp(.8, 1, this.beans / this.level.beans); this.lampGlow.setAlpha(.5 * flick * this.light * mood); this.dark.setAlpha((1 - this.light) * .86 + (1 - mood) * .4);
-    for (const s of this.solids) if (s.glow && !s.dead) s.glow.setPosition(s.x, s.y).setAlpha(.6 * flick * this.light);
+    const mood = this.over ? 1 : lerp(.8, 1, this.beans / this.level.beans); this.lampGlow.setAlpha(.5 * flick * this.light * mood); this.dark.setAlpha(Math.max((1 - this.light) * .86 + (1 - mood) * .4, this.veil));
+    const breath = this.sound.get('breath'); if (breath && breath.isPlaying) breath.setVolume(SOUNDS.breath * lerp(2.6, 1, this.beans / this.level.beans));
+    for (const s of this.solids) if (s.glow && !s.dead) s.glow.setPosition(s.x, s.y).setAlpha((s.burn === undefined ? .6 : .8) * flick * this.light);
     this.guest.setScale(this.guestK, this.guestK * (1 + .004 * Math.sin(t * 1.4)));
+    /* the hood follows the bean, slowly */
+    const fb = this.flying, H = this.hood, want = fb && !this.over && fb.x < H.x + 40 ? clamp(Math.atan2(H.y - fb.y, H.x - fb.x + 60) * .16, -.05, .085) : 0; this.hoodTurn = lerp(this.hoodTurn, want, 1 - Math.exp(-dt * 5)); H.setRotation(this.hoodTurn); H.y = this.guest.y - 232 * .689 * (1 + .004 * Math.sin(t * 1.4));
+    for (const c of this.coinList) { const k = .74 + .26 * Math.cos(t * 3 + c.x * .02); c.setDisplaySize(28 * k, 28.5); }
+    /* flames, embers and ropes */
+    this.flameWait = (this.flameWait || 0) - dt * this.slow; if (this.flameWait <= 0) { this.flameWait = .03; const F = Phaser.Math.FloatBetween;
+      for (const g of this.burning) { const c = Math.cos(g.rotation), sn = Math.sin(g.rotation), n = Math.min(4, 1 + Math.round(g.w * g.h / 5000)); for (let i = 0; i < n; i++) { const lx = F(-.5, .5) * g.w, ly = F(-.5, .4) * g.h; this.flames.emitParticleAt(g.x + lx * c - ly * sn, g.y + lx * sn + ly * c, 1); } if (Math.random() < .25) this.smoke.emitParticleAt(g.x, g.y - g.h / 2, 1); }
+      for (const r of this.ropes) if (r.burn !== undefined) { const e = this.ropeEnd(r), k = F(.5, 1); this.flames.emitParticleAt(lerp(r.x, e.x, k), lerp(r.y, e.y, k), 1); }
+      if (fb && fb.power === 'fire' && fb.age < 2.5) this.flames.emitParticleAt(fb.x, fb.y - 4, 1); if (fb && fb.power === 'bomb') this.sparks.emitParticleAt(fb.x, fb.y - 14, 1); }
+    const ra = this.ropeArt; ra.clear(); for (const r of this.ropes) { if (!r.g.active) continue; const e = this.ropeEnd(r); 
+      /* long ropes disappear into the dark above */
+      const col = r.burn !== undefined ? 0x4a2a16 : 0xa87a42, low = Math.max(r.y, -560); ra.lineStyle(7, 0x120a06).lineBetween(r.x, low, e.x, e.y); ra.lineStyle(3.6, col).lineBetween(r.x, low, e.x, e.y); if (r.y < low) for (let i = 0; i < 16; i++) { const y = low - i * 16; ra.lineStyle(7, 0x120a06, 1 - i / 16).lineBetween(r.x, y, r.x, y - 16); ra.lineStyle(3.6, col, 1 - i / 16).lineBetween(r.x, y, r.x, y - 16); }
+      if (r.con) { ra.fillStyle(0x120a06).fillCircle(r.x, r.y, 7); ra.fillStyle(0x6a5a4a).fillCircle(r.x, r.y, 4); } }
     /* slingshot */
-    const seat = this.seat, loaded = this.beans > 0 && (this.ready <= 0 || a) && !this.tipped && !this.over; seat.setVisible(loaded); if (a && a.power) { seat.setPosition(a.x, a.y).setRotation(Math.atan2(a.uy, a.ux)); } else { seat.x = lerp(seat.x, SLING.x, .4); seat.y = lerp(seat.y, SLING.y, .4); seat.rotation *= .8; }
+    const seat = this.seat, skin = this.power || 'bean'; if (seat.texture.key !== skin) { seat.setTexture(skin).setDisplaySize(...(this.power ? [32, 46] : [30, 34])).setOrigin(.5, this.power ? .62 : .5); } const loaded = this.beans > 0 && (this.ready <= 0 || a) && !this.tipped && !this.over; seat.setVisible(loaded); if (a && a.power) { seat.setPosition(a.x, a.y).setRotation(Math.atan2(a.uy, a.ux)); } else { seat.x = lerp(seat.x, SLING.x, .4); seat.y = lerp(seat.y, SLING.y, .4); seat.rotation *= .8; }
     const L = { x: SLING.x - 30, y: -132 }, R = { x: SLING.x + 30, y: -132 }, B = loaded ? { x: seat.x, y: seat.y } : { x: SLING.x, y: SLING.y + 8 }; for (const [g, f] of [[this.bandBack, R], [this.bandFront, L]]) { g.clear(); g.lineStyle(9, 0x120a06).lineBetween(f.x, f.y, B.x, B.y); g.lineStyle(5, 0x8a4a26).lineBetween(f.x, f.y, B.x, B.y); }
     /* aiming dots: the exact path of the bean */
     const d = this.dots; d.clear(); if (a && a.power > .1) { let x = SLING.x, y = SLING.y, vy = a.vy; for (let i = 1; i < 90; i++) { vy += GRAVITY; x += a.vx; y += vy; if (y > FLOOR - 6 || x > 800) break; if (i % 3 === 0) { d.fillStyle(0x120a06, .7).fillCircle(x, y, 6 - i * .025); d.fillStyle(0xffe2a0, 1 - i * .006).fillCircle(x, y, 4.4 - i * .025); } } }
@@ -278,18 +392,47 @@ const DPR = () => Math.min(devicePixelRatio || 1, 2.5);
 const buzz = p => { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) { /* not supported */ } };
 let scene, hintTimer;
 function hint(text, secs = 5) { clearTimeout(hintTimer); $('hint').textContent = text || $('hint').textContent; $('hint').classList.toggle('on', !!text); if (text) hintTimer = setTimeout(() => $('hint').classList.remove('on'), secs * 1000); }
-function hud(s) { $('score').textContent = s.score.toLocaleString('en'); $('beans').innerHTML = Array.from({ length: s.level.beans }, (_, i) => `<img src="art/bean.webp" alt="" class="${i < s.beans ? '' : 'used'}">`).join(''); $('beans').setAttribute('aria-label', s.beans + ' coffee beans left'); }
-function showScreen(id) { for (const e of document.querySelectorAll('.screen')) e.classList.toggle('on', e.id === id); $('hud').classList.toggle('on', !id); $('hud').classList.remove('quiet'); if (id !== null) hint(''); }
+const COIN = '<img class="coin" src="art/coin.webp" alt="coins">';
+function hud(s) {
+  $('score').textContent = s.score.toLocaleString('en'); $('purse').textContent = Progress.coins + s.coins;
+  $('beans').innerHTML = Array.from({ length: s.level.beans }, (_, i) => `<img src="art/bean.webp" alt="" class="${i < s.beans ? '' : 'used'}">`).join(''); $('beans').setAttribute('aria-label', s.beans + ' coffee beans left');
+  for (const k in POWERS) { const b = $('use-' + k), n = s.has(k), open = Progress.unlocked(k); b.hidden = !n && !open; b.classList.toggle('sel', s.power === k); b.setAttribute('aria-pressed', String(s.power === k)); b.querySelector('b').innerHTML = n ? 'x' + n : COIN + POWERS[k].price; b.setAttribute('aria-label', n ? `${POWERS[k].name}, ${n} left` : `Buy a ${POWERS[k].name.toLowerCase()} for ${POWERS[k].price} coins`); }
+}
+function showScreen(id) { for (const e of document.querySelectorAll('.screen')) e.classList.toggle('on', e.id === id); $('hud').classList.toggle('on', !id); $('power').classList.toggle('on', !id); $('hud').classList.remove('quiet'); if (id !== null) hint(''); }
 function drawMute(m) { for (const b of document.querySelectorAll('.mute')) { b.textContent = m ? 'Sound off' : 'Sound on'; b.setAttribute('aria-pressed', String(!m)); } }
-function startLevel(i = 0) { scene.build(i); scene.screen = 'play'; showScreen(null); $('levelName').textContent = `Level ${i + 1}: ${scene.level.name}`; hint(scene.level.hint, 7); scene.ambience(true); }
+function startLevel(i = 0) { scene.sound.resumeAll(); scene.build(i); scene.screen = 'play'; showScreen(null); $('levelName').textContent = `Level ${i + 1}: ${scene.level.name}`; hint(scene.level.hint, 7); scene.ambience(true); }
 const STAR = '<svg viewBox="0 0 48 46" aria-hidden="true"><path d="M24 2l6.6 14.2L46 18.1 34.6 28.7 37.6 44 24 36.4 10.4 44l3-15.3L2 18.1l15.4-1.9z"/></svg>';
-function showResult(s, won, stars, best) {
-  showScreen('result'); const L = s.level, share = Math.round(s.broken / s.breakable * 100), few = s.used <= L.par;
+const stars3 = n => [1, 2, 3].map(k => `<i class="${k <= n ? 'got' : ''}" style="--d:${k * .18}s">${STAR}</i>`).join('');
+const nice = n => n.toLocaleString('en');
+/* every menu page is drawn from the save each time it opens */
+const Pages = {
+  menu() { const n = Progress.stars(); $('mTitle').innerHTML = n ? `<b>${Progress.title()}</b> ${n} of ${LEVELS.length * 3} stars, ${Progress.coins} coins` : ''; },
+  levels() {
+    $('levelList').innerHTML = LEVELS.map((L, i) => { const open = Progress.open(i), b = Progress.best(i); return `<li><button ${open ? '' : 'disabled'} data-level="${i}"><span class="n">${i + 1}</span><span class="t"><b>${L.name}</b><small>${open ? (b.score ? 'Best ' + nice(b.score) : 'Not poured yet') : 'Clear level ' + i + ' first'}</small></span><span class="s" aria-label="${b.stars} of 3 stars">${stars3(b.stars)}</span></button></li>`; }).join('');
+    for (const b of $('levelList').querySelectorAll('button')) b.onclick = () => startLevel(+b.dataset.level);
+  },
+  shop() {
+    $('shopCoins').innerHTML = COIN + Progress.coins;
+    $('shopList').innerHTML = Object.entries(POWERS).map(([k, P]) => { const open = Progress.unlocked(k), can = Progress.coins >= P.price; return `<li class="${open ? '' : 'locked'}"><img src="art/${k}.webp" alt=""><span class="t"><b>${P.name}</b><small>${P.text}</small><small class="own">${open ? 'You have ' + Progress.owned(k) : 'Clear level ' + (P.after + 1) + ' to unlock'}</small></span><button data-buy="${k}" ${open && can ? '' : 'disabled'} aria-label="Buy a ${P.name.toLowerCase()} for ${P.price} coins">${COIN}${P.price}</button></li>`; }).join('');
+    for (const b of $('shopList').querySelectorAll('button')) b.onclick = () => { if (Progress.buy(b.dataset.buy)) { scene.play('coin'); Pages.shop(); } };
+  },
+  ranks() {
+    const me = Progress.total(), n = Progress.stars(), rows = [...RIVALS.map(([name, pts]) => ({ name, pts })), { name: 'You', pts: me, me: true }].sort((a, b) => b.pts - a.pts || (a.me ? 1 : -1)), next = TITLES.find(t => t[0] > n);
+    $('rankTitle').textContent = Progress.title(); $('rankNext').textContent = next ? `${next[0] - n} more ${next[0] - n > 1 ? 'stars' : 'star'} to become ${next[1]}.` : 'You hold the highest title.';
+    $('rankList').innerHTML = rows.map((r, i) => `<li class="${r.me ? 'me' : ''}"><span>${i + 1}</span><b>${r.name}</b><em>${nice(r.pts)}</em></li>`).join('');
+  }
+};
+function openPage(id) { if (Pages[id]) Pages[id](); scene.screen = id; showScreen(id); }
+function toMenu() { scene.sound.stopAll(); scene.build(0); openPage('menu'); }
+function showResult(s, won, stars, best, before) {
+  showScreen('result'); $('result').classList.toggle('lost', !won); const L = s.level, share = Math.round(s.broken / s.breakable * 100), few = s.used <= L.par;
   $('rTitle').textContent = won ? 'The cup is full.' : 'The cup is empty.'; $('rText').textContent = won ? 'He drinks. He holds it out again.' : 'The lantern fades. He is still waiting.';
-  $('rStars').hidden = !won; $('rStars').innerHTML = [1, 2, 3].map(n => `<i class="${n <= stars ? 'got' : ''}" style="--d:${n * .18}s">${STAR}</i>`).join(''); $('rStars').setAttribute('aria-label', stars + ' of 3 stars');
-  $('rScore').textContent = s.score.toLocaleString('en'); $('rBest').textContent = best ? 'New best score' : 'Best: ' + Math.max(Progress.best(s.index).score, won ? s.score : 0).toLocaleString('en');
-  $('rGoals').hidden = !won; $('rGoals').innerHTML = [[true, 'Coffee in the cup'], [few, `${L.par} beans or fewer (you used ${s.used})`], [few && share >= L.destruction * 100, `And break half the objects (you broke ${share}%)`]].map(([ok, t]) => `<li class="${ok ? 'ok' : ''}">${t}</li>`).join('');
-  $('retry').textContent = won ? 'Play again' : 'Try again';
+  $('rStars').hidden = !won; $('rStars').innerHTML = stars3(stars); $('rStars').setAttribute('aria-label', stars + ' of 3 stars');
+  $('rScore').textContent = nice(s.score); $('rBest').innerHTML = `${best ? 'New best score' : 'Best: ' + nice(Math.max(Progress.best(s.index).score, won ? s.score : 0))} <span class="got-coins">${COIN}+${s.coins}</span>`;
+  const news = []; if (won) { if (Progress.title() !== before.title) news.push(`New title: ${Progress.title()}`); for (const k in POWERS) if (POWERS[k].after === s.index && !before.stars) news.push(`${POWERS[k].name}s are now in the shop`); }
+  $('rNews').hidden = !news.length; $('rNews').innerHTML = news.map(t => `<span>${t}</span>`).join('');
+  $('rGoals').hidden = !won; $('rGoals').innerHTML = [[true, 'Coffee in the cup'], [few, `${L.par} beans or fewer (you used ${s.used})`], [few && share >= L.destruction * 100, `And break ${Math.round(L.destruction * 100)}% of the objects (you broke ${share}%)`]].map(([ok, t]) => `<li class="${ok ? 'ok' : ''}">${t}</li>`).join('');
+  const more = won && s.index + 1 < LEVELS.length; $('next').hidden = !more; $('retry').textContent = won ? 'Play again' : 'Try again'; $('retry').classList.toggle('main', !more);
 }
 function pause(on) { if (on && scene.screen !== 'play') return; if (!on && scene.screen !== 'pause') return; scene.screen = on ? 'pause' : 'play'; scene.drag = null; showScreen(on ? 'paused' : null); if (on) scene.sound.pauseAll(); else scene.sound.resumeAll(); }
 
@@ -302,11 +445,14 @@ const game = new Phaser.Game({
 game.events.once('ready', () => { scene = game.scene.getScene('game'); });
 let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { game.scale.setZoom(1 / DPR()); game.scale.resize(...size()); Object.assign(game.canvas.style, { width: innerWidth + 'px', height: innerHeight + 'px' }); game.scale.refresh(); }, 80); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && scene) pause(true); });
-$('playBtn').onclick = $('retry').onclick = $('restart').onclick = () => { scene.sound.resumeAll(); startLevel(0); };
+$('playBtn').onclick = () => Progress.stars() ? openPage('levels') : startLevel(0);
+$('retry').onclick = $('restart').onclick = () => startLevel(scene.index); $('next').onclick = () => startLevel(scene.index + 1);
+for (const b of document.querySelectorAll('[data-page]')) b.onclick = () => openPage(b.dataset.page);
+for (const k in POWERS) $('use-' + k).onclick = () => scene.choose(k);
 $('pauseBtn').onclick = () => pause(true); $('resume').onclick = () => pause(false);
-for (const b of document.querySelectorAll('.toMenu')) b.onclick = () => { scene.sound.stopAll(); scene.build(0); scene.screen = 'menu'; showScreen('menu'); };
+for (const b of document.querySelectorAll('.toMenu')) b.onclick = toMenu;
 for (const b of document.querySelectorAll('.mute')) b.onclick = () => { scene.sound.mute = !scene.sound.mute; Progress.muted = scene.sound.mute; drawMute(scene.sound.mute); };
 addEventListener('keydown', e => { if (!scene) return; if (e.key === 'Escape') pause(scene.screen === 'play'); if (e.key.toLowerCase() === 'r' && scene.screen === 'play') startLevel(scene.index); });
 addEventListener('contextmenu', e => e.preventDefault());
-if (new URLSearchParams(location.search).has('test')) window.__g = { get s() { return scene; }, start: startLevel, game };
+if (new URLSearchParams(location.search).has('test')) window.__g = { get s() { return scene; }, Progress, POWERS, open: openPage, start: startLevel, game };
 })();
