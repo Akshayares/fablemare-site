@@ -132,8 +132,16 @@
       d.btns.forEach(([t, href, gold]) => { const a = document.createElement('a'); a.className = 'btn small' + (gold ? ' gold' : ''); a.href = href; a.textContent = t; bw.append(a); });
       if (key !== 'gulf') { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn small'; b.textContent = 'Back to the Gulf'; b.addEventListener('click', () => show('gulf')); bw.append(b); }
       atlas.append(k, h, p, dl, bw);
+      dispatchEvent(new CustomEvent('atlas:show', { detail: key }));
     };
+    window.FablemareAtlas = { show };
     pins.forEach(p => p.addEventListener('click', () => show(p.getAttribute('aria-pressed') === 'true' ? 'gulf' : p.dataset.key)));
+    /* the 3D globe loads only when the visitor gets near the atlas */
+    const loadGlobe = () => { const g = document.createElement('script'); g.src = '/globe.js?v=1'; document.body.append(g); };
+    if ('IntersectionObserver' in window) {
+      const gio = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { gio.disconnect(); loadGlobe(); } }, { rootMargin: '900px 0px' });
+      gio.observe(atlas.closest('section'));
+    }
   }
 
   /* game: best night saved on this device by the game itself */
