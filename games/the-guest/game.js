@@ -5,7 +5,8 @@ const $ = id => document.getElementById(id);
 const clamp = Phaser.Math.Clamp, lerp = Phaser.Math.Linear;
 
 /* ---------- constants ---------- */
-const STAGE_W = 760, TALL_W = 667, TALL_X = 391,   // upright phones see a closer, slightly narrower stage
+const STAGE_W = 760, TALL_W = 860, TALL_X = 335,   // upright phones: how much of the stage is shown, and its middle
+  TALL_MAX = 1060,                              // the widest an upright phone can zoom out to
    FLOOR = 0, STEP = 1000 / 60;
 const GRAVITY = 0.001 * STEP * STEP;                 // what Matter adds to the speed on every step
 const SLING = { x: 112, y: -128 }, BEAN_R = 16;      // y is negative above the floor
@@ -77,13 +78,14 @@ class Game extends Phaser.Scene {
     this.room = this.add.image(0, 0, 'room').setDepth(0);
     this.vignette = this.add.image(0, 0, 'vignette').setDepth(60);
     this.dark = this.add.rectangle(0, 0, 10, 10, 0x040507).setDepth(55).setAlpha(0); this.veil = 0;
-    this.build(0); this.layout();
+    this.fingers = new Map(); this.build(0); this.layout();
+    this.input.on('wheel', (p, over, dx, dy) => this.wheel(p, dy));
     this.screen = 'menu'; Pages.menu(); showScreen('menu'); $('load').classList.remove('on');
   }
 
   /* Shrink the sprites once to the size this screen needs. The graphics chip would otherwise skip pixels and the ink lines would shimmer. */
   fitSprites() {
-    const w = this.scale.width, h = this.scale.height, long = Math.max(w, h), short = Math.min(w, h), s = Math.max(Math.min(short / TALL_W, long / 860), Math.min(long / STAGE_W, short / 545));
+    const w = this.scale.width, h = this.scale.height, long = Math.max(w, h), short = Math.min(w, h), s = Math.max(short / 700, Math.min(long / STAGE_W, short / 545));
     for (const k in SHOWN) {
       const img = this.textures.get(k).getSourceImage(), H = Math.ceil(SHOWN[k] * s * 1.1); if (img.height <= H * 1.15) continue;
       const W = Math.round(img.width * H / img.height), c = document.createElement('canvas'); let src = img, sw = img.width, sh = img.height;
@@ -110,23 +112,48 @@ class Game extends Phaser.Scene {
     });
   }
 
-  /* ---------- camera: fixed side view, whole stage always visible ---------- */
+  /* ---------- camera: side view; drag beside the slingshot to pan, pinch or scroll to zoom ---------- */
   layout() {
-    const w = this.scale.width, h = this.scale.height, tall = h > w, cam = this.cameras.main; if (!w || !h) return;
-    const s = this.s = Math.min(w / (tall ? TALL_W : STAGE_W), h / (tall ? 860 : 545)), mid = this.mid = tall ? TALL_X : STAGE_W / 2, floorAt = tall ? .69 : .87;
-    /* the camera zooms around its centre; this puts the floor line at floorAt of the height */
-    cam.setZoom(s); cam.setScroll(mid - w / 2, -(h * floorAt - h / 2) / s - h / 2); this.vw = w / s; this.vh = h / s; this.top = -h * floorAt / s;
-    const cx = mid, cy = this.top + this.vh / 2;
+    const w = this.scale.width, h = this.scale.height, tall = h > w; if (!w || !h) return;
+    const floorAt = this.floorAt = tall ? .69 : .87, mid = this.mid = tall ? TALL_X : STAGE_W / 2;
+    this.zoom0 = tall ? Math.min(w / TALL_W, h / 860) : Math.min(w / STAGE_W, h / 640); this.zoomMin = this.zoom0 * (tall ? TALL_W / TALL_MAX : .84); this.zoomMax = this.zoom0 * 1.8;
+    /* the painted room fills everything the camera can ever reach */
+    const bw = w / this.zoomMin, bh = h / this.zoomMin; this.area = { x: mid - bw / 2, y: -bh * floorAt, w: bw, h: bh };
     if (this.roomTall !== tall) { const key = tall ? 'room-tall' : 'room-wide'; this.roomTall = tall; const use = () => { this.room.setTexture(key); this.fitRoom(); }; if (this.textures.exists(key)) use(); else { this.load.image(key, `art/${key}.webp`); this.load.once('complete', use); this.load.start(); } }
-    this.fitRoom(); this.vignette.setPosition(cx, cy).setDisplaySize(this.vw + 4, this.vh + 4); this.dark.setPosition(cx, cy).setSize(this.vw + 8, this.vh + 8);
+    this.fitRoom(); this.resetView();
   }
   fitRoom() {
-    const tall = this.room.height > this.room.width, k = Math.max(this.vw / this.room.width, this.vh / this.room.height) * (tall ? 1.14 : 1.005), line = tall ? .735 : .845, h = this.room.height * k;
-    const y = clamp(FLOOR - line * h, this.top + this.vh - h, this.top); this.room.setOrigin(.5, 0).setScale(k).setPosition(this.mid, y);
+    const A = this.area, tall = this.room.height > this.room.width, k = Math.max(A.w / this.room.width, A.h / this.room.height) * (tall ? 1.14 : 1.005), line = tall ? .735 : .845, h = this.room.height * k;
+    const y = clamp(FLOOR - line * h, A.y + A.h - h, A.y); this.room.setOrigin(.5, 0).setScale(k).setPosition(this.mid, y);
   }
+  resetView() { this.gesture = this.follow = null; this.look(this.mid, (.5 - this.floorAt) * this.scale.height / this.zoom0, this.zoom0); }
+  /* point the camera at a spot, without ever showing past the edge of the room */
+  look(x, y, zoom) {
+    const w = this.scale.width, h = this.scale.height, A = this.area, z = clamp(zoom, this.zoomMin, this.zoomMax), hw = w / z / 2, hh = h / z / 2, cam = this.cameras.main;
+    x = clamp(x, A.x + hw, Math.max(A.x + hw, A.x + A.w - hw)); y = clamp(y, A.y + hh, Math.max(A.y + hh, A.y + A.h - hh)); this.view = { x, y, z };
+    cam.setZoom(z); cam.setScroll(x - w / 2, y - h / 2); this.vignette.setPosition(x, y).setDisplaySize(hw * 2 + 4, hh * 2 + 4); this.dark.setPosition(x, y).setSize(hw * 2 + 8, hh * 2 + 8);
+  }
+  /* the camera helps: room to pull the bean, and after a shot from a close-up it follows the bean and comes back */
+  stepCamera(dt) {
+    const v = this.view, hw = this.scale.width / v.z / 2, d = this.drag; let x = v.x, y = v.y;
+    if (d) { const room = this.fullPull() * 1.08 / v.z; if (SLING.x - (x - hw) >= room - 1) return; x = SLING.x - room + hw; }
+    else if (this.follow && !this.gesture) {
+      const b = this.flying; if (this.tipped) { x = this.pot.x; y = this.cupTop - 60; } else if (b && b.age < 2.4) { x = Math.max(b.x, SLING.x); y = Math.min(b.y, SLING.y); } else { x = this.follow.x; y = this.follow.y; if (Math.hypot(x - v.x, y - v.y) < 2) { this.follow = null; return; } }
+    } else return;
+    const k = 1 - Math.exp(-dt * (d ? 9 : 5)); this.look(lerp(v.x, x, k), lerp(v.y, y, k), v.z);
+  }
+  fullPull() { const w = this.scale.width, h = this.scale.height; return Math.min(w * (h > w ? .235 : .36), h * .32, 150 * DPR()); }
+  worldAt(px, py, v = this.view) { return { x: v.x + (px - this.scale.width / 2) / v.z, y: v.y + (py - this.scale.height / 2) / v.z }; }
+  /* one finger pans, two fingers pan and zoom around the point between them */
+  startGesture() { this.follow = null; const f = [...this.fingers.values()]; if (!f.length) { this.gesture = null; return; } const c = this.spread(f); this.gesture = { at: this.worldAt(c.x, c.y), size: c.size, z: this.view.z }; }
+  spread(f) { const a = f[0], b = f[1] || a; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, size: Math.hypot(a.x - b.x, a.y - b.y) }; }
+  moveGesture() { const g = this.gesture; if (!g) return; const c = this.spread([...this.fingers.values()]), z = clamp(g.size > 20 ? g.z * c.size / g.size : g.z, this.zoomMin, this.zoomMax); this.look(g.at.x - (c.x - this.scale.width / 2) / z, g.at.y - (c.y - this.scale.height / 2) / z, z); }
+  wheel(p, dy) { if (this.screen !== 'play' || this.drag) return; const at = this.worldAt(p.x, p.y), z = clamp(this.view.z * Math.exp(-dy * .0012), this.zoomMin, this.zoomMax); this.look(at.x - (p.x - this.scale.width / 2) / z, at.y - (p.y - this.scale.height / 2) / z, z); }
 
   /* ---------- level ---------- */
   build(index) {
+    /* a wider view is kept from level to level; a close-up starts again from the full view */
+    if (this.view && this.view.z > this.zoom0) this.resetView(); this.fingers.clear(); this.gesture = this.follow = null;
     if (this.things) { this.things.forEach(o => o.destroy()); this.matter.world.remove(this.matter.world.getAllConstraints()); this.matter.world.remove(this.matter.world.getAllBodies()); }
     this.tweens.killAll(); this.time.removeAllEvents();
     const L = this.level = LEVELS[index]; this.index = index; this.things = []; this.solids = []; this.shards = []; this.drops = []; this.bean = null; this.trail = [];
@@ -195,22 +222,25 @@ class Game extends Phaser.Scene {
   placePot() { const p = this.pot, c = Math.cos(p.a), s = Math.sin(p.a), lx = -22, ly = -46; p.img.setPosition(p.x, p.y).setRotation(p.a); this.matter.body.setPosition(p.body, { x: p.x + lx * c - ly * s, y: p.y + lx * s + ly * c }); this.matter.body.setAngle(p.body, p.a); }
   spout() { const p = this.pot, c = Math.cos(p.a), s = Math.sin(p.a), x = 40, y = -69; return { x: p.x + x * c - y * s, y: p.y + x * s + y * c }; }
 
-  /* ---------- slingshot: drag anywhere ---------- */
+  /* ---------- slingshot: drag from the bean, or anywhere around it ---------- */
   get canShoot() { return this.screen === 'play' && !this.over && !this.tipped && this.beans > 0; }
   get flying() { const b = this.bean; return b && b.body && !b.spent && b.age < 5 ? b : null; }
   has(k) { return this.gift[k] + Progress.owned(k); }
   choose(k) { if (!this.canShoot) return; if (this.power === k) this.power = null; else if (this.has(k)) { this.power = k; hint(k === 'fire' ? 'Fire bean: aim at wood or oil.' : 'Bomb bean: tap to blow it up.', 3); } else if (Progress.unlocked(k)) { if (Progress.coins >= POWERS[k].price) { Progress.buy(k); this.power = k; this.play('coin'); } else hint(`You need ${POWERS[k].price} coins.`, 2.5); } hud(this); }
-  grab(p) { const f = this.flying; if (f && f.power === 'bomb') { this.detonate(f); return; } if (this.drag || !this.canShoot) return; this.drag = { id: p.id, x0: p.x, y0: p.y, x: p.x, y: p.y, sounded: false }; }
-  pull(p) { const d = this.drag; if (!d || p.id !== d.id) return; d.x = p.x; d.y = p.y; if (!d.sounded && this.aim().power > .25) { d.sounded = true; this.play('pull'); } }
+  grab(p) { const f = this.flying; if (f && f.power === 'bomb') { this.detonate(f); return; }
+    if (this.drag || this.screen !== 'play') return; const at = this.worldAt(p.x, p.y), reach = Math.max(95, 62 * DPR() / this.view.z);
+    if (this.fingers.size || !this.canShoot || at.x > SLING.x + reach || at.y < SLING.y - reach || at.y > FLOOR + 90) { if (this.fingers.size < 2) { this.fingers.set(p.id, { x: p.x, y: p.y }); this.startGesture(); } return; }
+    this.drag = { id: p.id, x0: p.x, y0: p.y, x: p.x, y: p.y, sounded: false }; }
+  pull(p) { const f = this.fingers.get(p.id); if (f) { if (this.screen !== 'play') { this.fingers.clear(); this.gesture = null; return; } f.x = p.x; f.y = p.y; this.moveGesture(); return; } const d = this.drag; if (!d || p.id !== d.id) return; d.x = p.x; d.y = p.y; if (!d.sounded && this.aim().power > .25) { d.sounded = true; this.play('pull'); } }
   aim() {
-    const d = this.drag; if (!d) return { power: 0 }; const dx = d.x0 - d.x, dy = d.y0 - d.y, len = Math.hypot(dx, dy), full = Math.min(this.scale.width * .36, this.scale.height * .32, 150 * DPR()), power = clamp(len / full, 0, 1);
-    const ux = len ? dx / len : 1, uy = len ? dy / len : 0, v = MIN_SPEED + power * (MAX_SPEED - MIN_SPEED); return { power, ux, uy, vx: ux * v, vy: uy * v, x: SLING.x - ux * power * 72, y: SLING.y - uy * power * 72 };
+    const d = this.drag; if (!d) return { power: 0 }; const dx = d.x0 - d.x, dy = d.y0 - d.y, len = Math.hypot(dx, dy), full = this.fullPull(), power = clamp(len / full, 0, 1);
+    const ux = len ? dx / len : 1, uy = len ? dy / len : 0, v = MIN_SPEED + power * (MAX_SPEED - MIN_SPEED); return { power, ux, uy, vx: ux * v, vy: uy * v, x: SLING.x - ux * power * 92, y: SLING.y - uy * power * 92 };
   }
-  release(p) { const d = this.drag; if (!d || p.id !== d.id) return; const a = this.aim(); this.drag = null; if (a.power > .1 && this.canShoot) this.launch(a.vx, a.vy); }
+  release(p) { if (this.fingers.delete(p.id)) { this.startGesture(); return; } const d = this.drag; if (!d || p.id !== d.id) return; const a = this.aim(); this.drag = null; if (a.power > .1 && this.canShoot) this.launch(a.vx, a.vy); }
   launch(vx, vy) {
     const kind = this.power; if (kind) { if (this.gift[kind]) this.gift[kind]--; else Progress.addItem(kind, -1); this.power = null; }
     if (this.bean) this.retire(this.bean); const b = this.bean = this.matter.add.image(SLING.x, SLING.y, kind || 'bean'); b.power = kind; b.setDisplaySize(...(kind ? [32, 46] : [30, 34])); b.setCircle(BEAN_R, { density: .0042, friction: .5, frictionAir: 0, restitution: .25, label: 'bean' }); b.setCollisionCategory(CAT.solid); b.setCollidesWith(CAT.solid); if (kind) b.setOrigin(.5, .62); b.setDepth(24); b.kind = 'bean'; b.age = 0; b.setVelocity(vx, vy); b.setAngularVelocity(.12); this.things.push(b);
-    this.beans--; this.used++; this.ready = .45; this.idle = 0; this.trail = []; this.trailOn = true; this.chain = 0; if (kind) this.play('fire', .5); this.play('launch'); buzz(12); hud(this); hint('');
+    if (this.view.z > this.zoom0 * 1.03) this.follow = { x: this.view.x, y: this.view.y }; this.beans--; this.used++; this.ready = .45; this.idle = 0; this.trail = []; this.trailOn = true; this.chain = 0; if (kind) this.play('fire', .5); this.play('launch'); buzz(12); hud(this); hint('');
   }
   retire(b) { this.time.delayedCall(2200, () => this.fade(b)); }
   fade(b) { if (this.bean === b) this.bean = null; if (!b.body || !b.active) return; b.setCollidesWith(0); b.setSensor(true); this.tweens.add({ targets: b, alpha: 0, duration: 250, onComplete: () => b.destroy() }); }
@@ -353,6 +383,7 @@ class Game extends Phaser.Scene {
   }
 
   paint(dt) {
+    this.stepCamera(dt);
     const t = this.time.now / 1000, a = this.drag ? this.aim() : null, flick = 1 + .05 * Math.sin(t * 9) + .035 * Math.sin(t * 14.3);
     /* the light sinks a little with every bean used */
     const mood = this.over ? 1 : lerp(.8, 1, this.beans / this.level.beans); this.lampGlow.setAlpha(.5 * flick * this.light * mood); this.dark.setAlpha(Math.max((1 - this.light) * .86 + (1 - mood) * .4, this.veil));
@@ -369,7 +400,7 @@ class Game extends Phaser.Scene {
       if (fb && fb.power === 'fire' && fb.age < 2.5) this.flames.emitParticleAt(fb.x, fb.y - 4, 1); if (fb && fb.power === 'bomb') this.sparks.emitParticleAt(fb.x, fb.y - 14, 1); }
     const ra = this.ropeArt; ra.clear(); for (const r of this.ropes) { if (!r.g.active) continue; const e = this.ropeEnd(r); 
       /* long ropes disappear into the dark above */
-      const col = r.burn !== undefined ? 0x4a2a16 : 0xa87a42, low = Math.max(r.y, -560); ra.lineStyle(7, 0x120a06).lineBetween(r.x, low, e.x, e.y); ra.lineStyle(3.6, col).lineBetween(r.x, low, e.x, e.y); if (r.y < low) for (let i = 0; i < 16; i++) { const y = low - i * 16; ra.lineStyle(7, 0x120a06, 1 - i / 16).lineBetween(r.x, y, r.x, y - 16); ra.lineStyle(3.6, col, 1 - i / 16).lineBetween(r.x, y, r.x, y - 16); }
+      const col = r.burn !== undefined ? 0x4a2a16 : 0xa87a42, low = r.con ? r.y : Math.max(r.y, -560); ra.lineStyle(7, 0x120a06).lineBetween(r.x, low, e.x, e.y); ra.lineStyle(3.6, col).lineBetween(r.x, low, e.x, e.y); if (r.y < low) for (let i = 0; i < 16; i++) { const y = low - i * 16; ra.lineStyle(7, 0x120a06, 1 - i / 16).lineBetween(r.x, y, r.x, y - 16); ra.lineStyle(3.6, col, 1 - i / 16).lineBetween(r.x, y, r.x, y - 16); }
       if (r.con) { ra.fillStyle(0x120a06).fillCircle(r.x, r.y, 7); ra.fillStyle(0x6a5a4a).fillCircle(r.x, r.y, 4); } }
     /* slingshot */
     const seat = this.seat, skin = this.power || 'bean'; if (seat.texture.key !== skin) { seat.setTexture(skin).setDisplaySize(...(this.power ? [32, 46] : [30, 34])).setOrigin(.5, this.power ? .62 : .5); } const loaded = this.beans > 0 && (this.ready <= 0 || a) && !this.tipped && !this.over; seat.setVisible(loaded); if (a && a.power) { seat.setPosition(a.x, a.y).setRotation(Math.atan2(a.uy, a.ux)); } else { seat.x = lerp(seat.x, SLING.x, .4); seat.y = lerp(seat.y, SLING.y, .4); seat.rotation *= .8; }

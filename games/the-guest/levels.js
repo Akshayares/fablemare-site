@@ -4,7 +4,7 @@
 window.LEVELS = [
   {
     name: 'The First Pour',
-    hint: 'Pull back, aim, let go.',
+    hint: 'Pull the bean back, aim, let go.',
     beans: 5, par: 2, destruction: 0.5,
     dallah: { x: 513, y: 235 },
     coins: [[190, 262], [255, 330], [330, 362]],
