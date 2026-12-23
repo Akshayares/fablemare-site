@@ -109,31 +109,63 @@
     }));
   }
 
-  /* folklore atlas */
-  const atlas = $('#atlas-panel');
-  if (atlas) {
-    const L = {
-      gulf: { kicker: 'Chapter one · 3 stories', title: 'The Arabian Gulf', text: 'Where Fablemare begins: warnings told on the corniche after dark, by pearl divers on the night watch, and around the coffee pot in a desert majlis.', facts: [['I. Umm Al Duwais', 'Live · Watch & play'], ['II. Bu Darya', 'Live · Watch'], ['III. The Guest', 'Premiere soon']], btns: [['See the Gulf legends', '#archive', 1]] },
-      umm: { kicker: 'Episode 01 · Live', title: 'Umm Al Duwais', text: 'The woman who smells of oud and gold, walking the shore road at night. Emirati parents warned that whoever follows her does not come home.', facts: [['Where', 'UAE coast'], ['Film', '8:24'], ['Game', "Don't Look Back"]], btns: [['Read the dossier', '/legends/umm-al-duwais.html', 1], ['Play the legend', '/follow/', 0]] },
-      bud: { kicker: 'Episode 02 · Live', title: 'Bu Darya', text: 'The Father of the Sea. Pearl divers said he climbs aboard while the crew sleeps, or calls from the black water like a drowning man.', facts: [['Where', 'Gulf pearl banks'], ['Film', '9:23'], ['Told by', 'Pearling crews']], btns: [['Read the dossier', '/legends/bu-darya.html', 1]] },
-      guest: { kicker: 'Episode 03 · Premiere soon', title: 'The Guest', soon: true, text: 'A farm at the end of a dead caravan road. Three knocks. A guest whose coffee cup must never be left empty.', facts: [['Where', 'Desert interior'], ['Film', '8:45'], ['Status', 'Finished · not yet released']], btns: [['Read the dossier', '/legends/the-guest.html', 1]] }
+  /* folklore atlas: the panel. Everything it shows comes from stories.js */
+  const atlas = $('#atlas-panel'), db = window.FablemareStories;
+  if (atlas && db) {
+    const page = document.body.classList.contains('atlas-page');
+    const make = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; };
+    const story = id => db.stories.find(s => s.id === id);
+    const state = s => s.status === 'published' ? 'Live' : 'Premiere soon';
+    const suggest = 'mailto:fablemarestudio@gmail.com?subject=A%20legend%20for%20Fablemare';
+    /* turn any key (a story, a country, an undiscovered light, or the whole Gulf) into one panel */
+    const describe = key => {
+      const s = story(key), c = db.countries.find(x => x.id === key), u = db.undiscovered.find(x => x.id === key);
+      if (s) return {
+        soon: s.status !== 'published', kicker: s.episode + ' · ' + state(s), title: s.title, text: s.text, image: s.image, facts: s.facts,
+        btns: [s.youtube && ['Watch episode', 'https://www.youtube.com/watch?v=' + s.youtube], ['Read the dossier', s.page], s.game && ['Play the legend', s.game]].filter(Boolean)
+      };
+      if (c) return {
+        kicker: 'The Arabian Gulf', title: c.name, list: c.stories,
+        text: c.stories.length ? (c.stories.length === 1 ? 'One legend waits near here.' : c.stories.length + ' legends wait near here.') + (c.note ? ' ' + c.note : '') : 'No legend has been opened here yet. If your family tells one, we want to hear it.',
+        btns: c.stories.length ? [] : [['Suggest a legend', suggest]]
+      };
+      if (u) return { soon: true, kicker: 'Undiscovered', title: 'An unopened page', text: 'A light with no name yet. No legend has been opened here. If your family tells one, we want to hear it.', btns: [['Suggest a legend', suggest]] };
+      return { ...db.region, list: db.stories.map(x => x.id), btns: [db.region.link] };
     };
-    const pins = $$('.pin');
+    const pins = $$('.map-canvas .pin');
     const show = (key) => {
-      const d = L[key]; if (!d) return;
+      const d = describe(key), home = key === 'gulf';
       pins.forEach(p => p.setAttribute('aria-pressed', String(p.dataset.key === key)));
-      atlas.innerHTML = '';
-      const k = document.createElement('p'); k.className = 'kicker' + (d.soon ? ' soon' : ''); k.textContent = d.kicker;
-      const h = document.createElement('h3'); h.textContent = d.title;
-      const p = document.createElement('p'); p.textContent = d.text;
-      const dl = document.createElement('dl'); dl.className = 'facts';
-      d.facts.forEach(([a, b]) => { const r = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = a; dd.textContent = b; r.append(dt, dd); dl.append(r); });
-      const bw = document.createElement('div'); bw.className = 'btns';
-      d.btns.forEach(([t, href, gold]) => { const a = document.createElement('a'); a.className = 'btn small' + (gold ? ' gold' : ''); a.href = href; a.textContent = t; bw.append(a); });
-      if (key !== 'gulf') { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn small'; b.textContent = 'Back to the Gulf'; b.addEventListener('click', () => show('gulf')); bw.append(b); }
-      atlas.append(k, h, p, dl, bw);
+      atlas.innerHTML = ''; atlas.scrollTop = 0; atlas.hidden = page && home;
+      if (page) { const x = make('button', 'panel-close', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Close and return to the Gulf'); x.addEventListener('click', () => show('gulf')); atlas.append(x); }
+      if (d.image) { const im = make('img', 'shot'); im.src = d.image; im.alt = ''; atlas.append(im); }
+      const body = make('div', 'panel-body');
+      body.append(make('p', 'kicker' + (d.soon ? ' soon' : ''), d.kicker), make('h3', '', d.title), make('p', '', d.text));
+      const bw = make('div', 'btns');
+      if (page && d.btns.length) body.append(bw); /* on a phone the first button must be visible without scrolling */
+      if (d.facts) { const dl = make('dl', 'facts'); d.facts.forEach(([a, b]) => { const r = make('div'); r.append(make('dt', '', a), make('dd', '', b)); dl.append(r); }); body.append(dl); }
+      if (page && d.facts) { body.append(make('p', 'kicker more', 'More legends')); d.list = db.stories.map(x => x.id).filter(x => x !== key); }
+      if (d.list && d.list.length) {
+        const ul = make('ul', 'story-list');
+        d.list.map(story).forEach(s => { const li = make('li'), b = make('button'); b.type = 'button'; b.append(make('span', '', s.title), make('small', s.status === 'published' ? '' : 'soon', state(s))); b.addEventListener('click', () => show(s.id)); li.append(b); ul.append(li); });
+        body.append(ul);
+      }
+      d.btns.forEach(([t, href], i) => { const a = make('a', 'btn small' + (i ? '' : ' gold'), t); a.href = href; bw.append(a); });
+      const back = make('button', 'btn small', 'Back to the Gulf'); back.type = 'button'; back.addEventListener('click', () => show('gulf'));
+      if (!page) { if (!home) bw.append(back); body.append(bw); }
+      else if (!home) { const end = make('div', 'btns'); end.append(back); body.append(end); }
+      atlas.append(body);
+      dispatchEvent(new CustomEvent('atlas:show', { detail: key }));
     };
+    window.FablemareAtlas = { show, describe };
     pins.forEach(p => p.addEventListener('click', () => show(p.getAttribute('aria-pressed') === 'true' ? 'gulf' : p.dataset.key)));
+    /* the 3D globe loads only when the visitor gets near the atlas */
+    const loadGlobe = () => { const g = document.createElement('script'); g.src = '/globe.js?v=1'; document.body.append(g); };
+    if (page || !('IntersectionObserver' in window)) loadGlobe();
+    else {
+      const gio = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { gio.disconnect(); loadGlobe(); } }, { rootMargin: '900px 0px' });
+      gio.observe(atlas.closest('section'));
+    }
   }
 
   /* game: best night saved on this device by the game itself */
