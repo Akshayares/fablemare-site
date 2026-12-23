@@ -49,6 +49,7 @@ float hash(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p
 vec4 patchAt(sampler2D t,vec4 b,vec2 g,float f){
  vec2 q=(g-b.xy)/b.zw;vec4 c=texture(t,vec2(q.x,1.-q.y));
  vec2 e=min(g-b.xy,b.xy+b.zw-g);return vec4(c.rgb,smoothstep(0.,f,min(e.x,e.y)));}
+float grid(vec2 g,float s){vec2 q=g*57.29578/s,f=abs(fract(q-.5)-.5)/max(fwidth(q),vec2(1e-6));return 1.-min(min(f.x,f.y),1.);}
 void main(){
  vec3 d=normalize(fw+rt*v.x*lens.x+up*v.y*lens.y);
  float b=dot(eye,d),h=b*b-cc;
@@ -58,10 +59,10 @@ void main(){
  /* stars, fixed to the sky */
  vec3 s=d*150.,ip=floor(s);float n=hash(ip);
  if(n>.985){vec3 c=ip+.5+(vec3(hash(ip+3.1),hash(ip+7.7),hash(ip+5.3))-.5)*.6;float r=length(s-c);
-  col+=vec3(1.,.93,.8)*smoothstep(.13+px*90.,.0,r)*(n-.985)*55.;}
+  col+=vec3(1.,.84,.56)*smoothstep(.13+px*90.,.0,r)*(n-.985)*55.;}
  float glow=b<0.?exp(-max(closest-1.,0.)/mix(.008,.055,far)):0.;
  float side=mix(1.,.45+.55*max(dot(normalize(eye-d*b),L),-.4),far);
- col+=vec3(.30,.55,.78)*glow*mix(.75,.6,far)*side;
+ col+=vec3(.82,.62,.32)*glow*mix(.42,.5,far)*side;
  if(h>0.&&b<0.){
   float t=cc/(-b+sqrt(h));vec3 p=eye+d*t;
   float x=dot(p,cE),y=dot(p,cN),z=dot(p,cU),sl=sin(lat0),cl=cos(lat0);
@@ -72,12 +73,13 @@ void main(){
   vec4 q=patchAt(t0,b0,g,fe.x);col=mix(col,q.rgb,q.a*on.y);
   q=patchAt(t1,b1,g,fe.y);col=mix(col,q.rgb,q.a*on.z);
   q=patchAt(t2,b2,g,fe.z);col=mix(col,q.rgb,q.a*on.w);
-  float w=smoothstep(.03,.16,col.b-col.r);
+  /* chart grid: 15 degrees from space, finer on the way down */
+  col+=vec3(.82,.68,.4)*(grid(vec2(lon0+dlon,lat),15.)*mix(.05,.13,far)+grid(vec2(lon0+dlon,lat),5.)*.06*(1.-far));
   float df=max(dot(p,L),0.);
-  col*=mix(1.02,.2+1.05*df,far*.85);
-  vec3 H=normalize(L-d);col+=vec3(1.,.86,.62)*pow(max(dot(p,H),0.),60.)*w*.28*max(far,.25);
-  float rim=pow(1.-clamp(-dot(p,d),0.,1.),mix(5.,3.2,far));
-  col=mix(col,vec3(.36,.58,.76)*mix(.95,.35+.65*df,far),rim*mix(.8,.75,far));
+  col*=mix(1.15,.3+1.15*df,far*.85);
+  vec3 H=normalize(L-d);col+=vec3(.9,.68,.36)*pow(max(dot(p,H),0.),26.)*.10*far;
+  float rim=pow(1.-clamp(-dot(p,d),0.,1.),mix(5.,3.4,far));
+  col=mix(col,vec3(.72,.53,.27)*mix(.42,.25+.6*df,far),rim*.72);
  }
  vec2 vg=v*v;col*=1.-.16*(vg.x*vg.x+vg.y*vg.y)*.5;
  o=vec4(col,1.);
@@ -97,7 +99,7 @@ void main(){
   const fade = [0, 0, 0, 0], ready = [false, false, false, false], asked = [];
   const tex = [0, 1, 2, 3].map(i => {
     const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([8, 24, 38, 255])); return t;
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([8, 9, 11, 255])); return t;
   });
   gl.uniform1i(U.tE, 0); gl.uniform1i(U.t0, 1); gl.uniform1i(U.t1, 2); gl.uniform1i(U.t2, 3);
   gl.uniform3f(U.fe, PATCH[0].f * RAD, PATCH[1].f * RAD, PATCH[2].f * RAD);
@@ -161,7 +163,7 @@ void main(){
   const stage = el('div', 'globe'), layer = el('div', 'globe-layer'), hud = el('div', 'globe-hud'), credit = el('p', 'globe-credit');
   canvas.tabIndex = 0; canvas.setAttribute('role', 'application');
   canvas.setAttribute('aria-label', 'Interactive globe. Arrow keys move, plus and minus zoom, Escape leaves full screen. The story buttons below fly to each legend.');
-  credit.textContent = 'Imagery: NASA Blue Marble · © ESA WorldCover project, contains modified Copernicus Sentinel data (2021)';
+  credit.textContent = 'Map artwork adapted from NASA Earth imagery and © ESA WorldCover project, containing modified Copernicus Sentinel data (2021)';
   const readout = el('div', 'globe-read'); readout.setAttribute('aria-hidden', 'true');
   const hint = el('div', 'globe-hint', matchMedia('(pointer: coarse)').matches ? 'Tap the globe to explore' : 'Click the globe to explore');
   const icon = d => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
