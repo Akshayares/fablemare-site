@@ -114,8 +114,8 @@
   if (atlas) {
     const L = {
       gulf: { kicker: 'Chapter one · 3 stories', title: 'The Arabian Gulf', text: 'Where Fablemare begins: warnings told on the corniche after dark, by pearl divers on the night watch, and around the coffee pot in a desert majlis.', facts: [['I. Umm Al Duwais', 'Live · Watch & play'], ['II. Bu Darya', 'Live · Watch'], ['III. The Guest', 'Premiere soon']], btns: [['See the Gulf legends', '#archive', 1]] },
-      umm: { kicker: 'Episode 01 · Live', title: 'Umm Al Duwais', text: 'The woman who smells of oud and gold, walking the shore road at night. Emirati parents warned that whoever follows her does not come home.', facts: [['Where', 'UAE coast'], ['Film', '8:24'], ['Game', "Don't Look Back"]], btns: [['Read the dossier', '/legends/umm-al-duwais.html', 1], ['Play the legend', '/follow/', 0]] },
-      bud: { kicker: 'Episode 02 · Live', title: 'Bu Darya', text: 'The Father of the Sea. Pearl divers said he climbs aboard while the crew sleeps, or calls from the black water like a drowning man.', facts: [['Where', 'Gulf pearl banks'], ['Film', '9:23'], ['Told by', 'Pearling crews']], btns: [['Read the dossier', '/legends/bu-darya.html', 1]] },
+      umm: { img: '/umm.jpg', kicker: 'Episode 01 · Live', title: 'Umm Al Duwais', text: 'The woman who smells of oud and gold, walking the shore road at night. Emirati parents warned that whoever follows her does not come home.', facts: [['Where', 'UAE coast'], ['Film', '8:24'], ['Game', "Don't Look Back"]], btns: [['Read the dossier', '/legends/umm-al-duwais.html', 1], ['Play the legend', '/follow/', 0]] },
+      bud: { img: '/budarya.jpg', kicker: 'Episode 02 · Live', title: 'Bu Darya', text: 'The Father of the Sea. Pearl divers said he climbs aboard while the crew sleeps, or calls from the black water like a drowning man.', facts: [['Where', 'Gulf pearl banks'], ['Film', '9:23'], ['Told by', 'Pearling crews']], btns: [['Read the dossier', '/legends/bu-darya.html', 1]] },
       guest: { kicker: 'Episode 03 · Premiere soon', title: 'The Guest', soon: true, text: 'A farm at the end of a dead caravan road. Three knocks. A guest whose coffee cup must never be left empty.', facts: [['Where', 'Desert interior'], ['Film', '8:45'], ['Status', 'Finished · not yet released']], btns: [['Read the dossier', '/legends/the-guest.html', 1]] }
     };
     const pins = $$('.pin');
@@ -134,7 +134,7 @@
       atlas.append(k, h, p, dl, bw);
       dispatchEvent(new CustomEvent('atlas:show', { detail: key }));
     };
-    window.FablemareAtlas = { show };
+    window.FablemareAtlas = { show, stories: L };
     pins.forEach(p => p.addEventListener('click', () => show(p.getAttribute('aria-pressed') === 'true' ? 'gulf' : p.dataset.key)));
     /* the 3D globe loads only when the visitor gets near the atlas */
     const loadGlobe = () => { const g = document.createElement('script'); g.src = '/globe.js?v=1'; document.body.append(g); };

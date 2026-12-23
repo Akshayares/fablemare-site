@@ -204,6 +204,20 @@ section.block.alt{background:linear-gradient(180deg,var(--bg-2),var(--bg))}
 .globe-read{position:absolute;left:14px;bottom:12px;font:500 .72rem/1.4 var(--sans);font-variant-numeric:tabular-nums;color:var(--muted);text-shadow:0 0 4px #000,0 1px 3px #000;pointer-events:none;white-space:pre-wrap;max-width:calc(100% - 84px)}
 .globe-hint{position:absolute;left:50%;bottom:44px;transform:translateX(-50%);padding:10px 16px;border-radius:99px;background:rgba(8,9,11,.78);border:1px solid var(--gold-soft);font-size:.84rem;line-height:1.2;color:var(--ink);white-space:nowrap;pointer-events:none;transition:opacity .4s}
 .globe.live .globe-hint{opacity:0}
+/* on narrow screens the card sits left of the buttons */
+.globe-card{position:absolute;left:12px;bottom:12px;display:flex;width:min(330px,calc(100% - 80px));overflow:hidden;border:1px solid var(--gold-soft);border-radius:12px;background:rgba(8,9,11,.86);animation:cardin .5s var(--ease)}
+.globe-card[hidden]{display:none}
+.globe-card img{width:92px;object-fit:cover;flex:none}
+.globe-card .txt{flex:1;min-width:0;padding:12px}
+.globe-card .kicker{margin:0;font:700 .62rem/1.4 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--gold)}
+.globe-card .kicker.soon{color:var(--teal)}
+.globe-card h4{margin:2px 0 8px;font:400 1.3rem/1.15 var(--serif);color:var(--ink)}
+.nav-row{display:flex;gap:6px}
+.nav-row button{flex:none;width:36px;height:44px;padding:0;border:1px solid var(--line-2);border-radius:8px;background:none;color:var(--ink);font:1.3rem/1 var(--serif);cursor:pointer}
+.nav-row .btn{flex:1;padding:8px 6px;letter-spacing:.06em;white-space:nowrap}
+.globe:has(.globe-card:not([hidden])) .globe-read{display:none}
+@keyframes cardin{from{opacity:0;transform:translateY(14px)}}
+.atlas.full .globe-card{display:none}
 .globe-bar{display:flex;gap:8px;padding:12px;overflow-x:auto;border-top:1px solid var(--line);background:var(--panel);scrollbar-width:none}
 .globe-bar::-webkit-scrollbar{display:none}
 .globe-bar .chip{flex:none}
