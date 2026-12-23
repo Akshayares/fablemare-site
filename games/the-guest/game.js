@@ -1,0 +1,312 @@
+/* The Guest: The Last Pour. Phaser 3 with Matter physics. Menus and the score line are HTML, the stage is the canvas. */
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const clamp = Phaser.Math.Clamp, lerp = Phaser.Math.Linear;
+
+/* ---------- constants ---------- */
+const STAGE_W = 760, FLOOR = 0, STEP = 1000 / 60;
+const GRAVITY = 0.001 * STEP * STEP;                 // what Matter adds to the speed on every step
+const SLING = { x: 112, y: -128 }, BEAN_R = 16;      // y is negative above the floor
+const MIN_SPEED = 5, MAX_SPEED = 16.5;
+const DROPS = 42, DROPS_TO_FILL = 26;
+const POINTS = { crate: 100, pot: 150, lantern: 200, chain: 50, coffee: 1000, spare: 500 };
+const BREAKABLE = ['crate', 'pot', 'lantern'];
+/* the height each sprite is shown at, in world units */
+const SHOWN = { guest: 232, cup: 33, dallah: 116, pot: 54, crate: 70, crate2: 70, lantern: 95, bean: 34, beam: 18, sling: 147 };
+const CAT = { solid: 1, shard: 2 };
+const SOUNDS = { launch: .55, pull: .5, thud: .5, crack: .75, smash: .7, clang: .6, pour: .9, cup: .8, bell: .5, splat: .45, room: .45, breath: .28, boom: .8, puff: .6 };
+
+/* ---------- saved progress ---------- */
+const Progress = {
+  key: 'fm_last_pour',
+  read() { try { return JSON.parse(localStorage.getItem(this.key)) || {}; } catch (e) { return {}; } },
+  write(d) { try { localStorage.setItem(this.key, JSON.stringify(d)); } catch (e) { /* private browsing: play on without saving */ } },
+  best(level) { return (this.read().levels || {})[level] || { stars: 0, score: 0 }; },
+  record(level, stars, score) {
+    const d = this.read(), old = this.best(level); d.levels = d.levels || {};
+    d.levels[level] = { stars: Math.max(stars, old.stars), score: Math.max(score, old.score) }; this.write(d); return score > old.score;
+  },
+  get muted() { return !!this.read().muted; },
+  set muted(v) { const d = this.read(); d.muted = v; this.write(d); }
+};
+
+/* ---------- stage ---------- */
+class Game extends Phaser.Scene {
+  constructor() { super('game'); }
+
+  preload() {
+    this.load.on('progress', p => { $('load').style.setProperty('--p', p); });
+    this.load.on('loaderror', f => console.error('Could not load', f.key));
+    const tall = innerHeight > innerWidth;
+    this.load.image('room', tall ? 'art/room-tall.webp' : 'art/room-wide.webp'); this.roomTall = tall;
+    for (const k of ['guest', 'cup', 'dallah', 'pot', 'crate', 'crate2', 'lantern', 'bean', 'beam', 'sling']) this.load.image(k, `art/${k}.webp`);
+    for (const k in SOUNDS) this.load.audio(k, `sfx/${k}.mp3`);
+  }
+
+  create() {
+    this.makeTextures();
+    this.sound.mute = Progress.muted; drawMute(this.sound.mute);
+    this.matter.world.autoUpdate = false;
+    this.matter.world.on('collisionstart', e => e.pairs.forEach(p => this.hit(p.bodyA, p.bodyB)));
+    this.input.on('pointerdown', p => this.grab(p));
+    this.input.on('pointermove', p => this.pull(p));
+    this.input.on('pointerup', p => this.release(p));
+    this.input.on('pointerupoutside', p => this.release(p));
+    this.scale.on('resize', () => this.layout());
+    this.room = this.add.image(0, 0, 'room').setDepth(0);
+    this.vignette = this.add.image(0, 0, 'vignette').setDepth(60);
+    this.dark = this.add.rectangle(0, 0, 10, 10, 0x040507).setDepth(55).setAlpha(0);
+    this.build(0); this.layout();
+    this.screen = 'menu'; showScreen('menu'); $('load').classList.remove('on');
+  }
+
+  /* Shrink the sprites once to the size this screen needs. The graphics chip would otherwise skip pixels and the ink lines would shimmer. */
+  fitSprites() {
+    const w = this.scale.width, h = this.scale.height, long = Math.max(w, h), short = Math.min(w, h), s = Math.max(Math.min(short / STAGE_W, long / 860), Math.min(long / STAGE_W, short / 545));
+    for (const k in SHOWN) {
+      const img = this.textures.get(k).getSourceImage(), H = Math.ceil(SHOWN[k] * s * 1.1); if (img.height <= H * 1.15) continue;
+      const W = Math.round(img.width * H / img.height), c = document.createElement('canvas'); let src = img, sw = img.width, sh = img.height;
+      while (sh / 2 > H) { const t = document.createElement('canvas'); t.width = sw = Math.round(sw / 2); t.height = sh = Math.round(sh / 2); const q = t.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(src, 0, 0, sw, sh); src = t; }
+      c.width = W; c.height = H; const q = c.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(src, 0, 0, W, H); this.textures.remove(k); this.textures.addCanvas(k, c);
+    }
+  }
+
+  makeTextures() {
+    this.fitSprites();
+    const canvas = (key, w, h, draw) => { const t = this.textures.createCanvas(key, w, h); draw(t.getContext()); t.refresh(); };
+    canvas('glow', 256, 256, c => { const q = c.createRadialGradient(128, 128, 0, 128, 128, 128); q.addColorStop(0, 'rgba(255,190,100,1)'); q.addColorStop(.3, 'rgba(255,140,50,.42)'); q.addColorStop(1, 'rgba(255,110,30,0)'); c.fillStyle = q; c.fillRect(0, 0, 256, 256); });
+    canvas('puff', 64, 64, c => { const q = c.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, 'rgba(255,255,255,.7)'); q.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = q; c.fillRect(0, 0, 64, 64); });
+    canvas('dot', 16, 16, c => { c.fillStyle = '#fff'; c.beginPath(); c.arc(8, 8, 7, 0, 7); c.fill(); });
+    canvas('vignette', 256, 256, c => { const q = c.createRadialGradient(128, 128, 70, 128, 128, 182); q.addColorStop(0, 'rgba(4,6,8,0)'); q.addColorStop(1, 'rgba(4,6,8,.62)'); c.fillStyle = q; c.fillRect(0, 0, 256, 256); });
+    canvas('shard', 40, 36, c => { c.beginPath(); c.moveTo(3, 12); c.lineTo(24, 3); c.lineTo(37, 20); c.lineTo(14, 33); c.closePath(); c.fillStyle = '#b5562c'; c.fill(); c.fillStyle = '#d9743d'; c.beginPath(); c.moveTo(3, 12); c.lineTo(24, 3); c.lineTo(18, 17); c.closePath(); c.fill(); c.lineWidth = 3; c.lineJoin = 'round'; c.strokeStyle = '#150b06'; c.beginPath(); c.moveTo(3, 12); c.lineTo(24, 3); c.lineTo(37, 20); c.lineTo(14, 33); c.closePath(); c.stroke(); });
+    /* mud-brick plinth, drawn at 2x */
+    canvas('plinth', 180, 480, c => {
+      const q = c.createLinearGradient(0, 0, 180, 0); q.addColorStop(0, '#8a5b34'); q.addColorStop(.22, '#6b4428'); q.addColorStop(.7, '#40291b'); q.addColorStop(1, '#232322'); c.fillStyle = q; c.fillRect(14, 6, 152, 472);
+      c.strokeStyle = 'rgba(14,8,5,.75)'; c.lineWidth = 3; for (let y = 58, r = 0; y < 476; y += 46, r++) { c.beginPath(); c.moveTo(14, y); c.lineTo(166, y + (r % 2 ? 2 : -2)); c.stroke(); for (const x of r % 2 ? [66, 120] : [44, 94, 142]) { c.beginPath(); c.moveTo(x, y); c.lineTo(x + 2, Math.min(y + 46, 476)); c.stroke(); } }
+      c.fillStyle = 'rgba(255,190,110,.13)'; for (let y = 62, r = 0; y < 470; y += 46, r++) c.fillRect(16, y, r % 2 ? 48 : 26, 5);
+      c.fillStyle = '#7d5230'; c.fillRect(5, 4, 170, 30); c.fillStyle = '#a4703f'; c.fillRect(5, 4, 100, 9); c.strokeStyle = '#120a06'; c.lineWidth = 5; c.strokeRect(5, 4, 170, 30); c.strokeRect(14, 34, 152, 442);
+    });
+  }
+
+  /* ---------- camera: fixed side view, whole stage always visible ---------- */
+  layout() {
+    const w = this.scale.width, h = this.scale.height, tall = h > w, cam = this.cameras.main; if (!w || !h) return;
+    const s = this.s = Math.min(w / STAGE_W, h / (tall ? 860 : 545)), floorAt = tall ? .69 : .87;
+    /* the camera zooms around its centre; this puts the floor line at floorAt of the height */
+    cam.setZoom(s); cam.setScroll(STAGE_W / 2 - w / 2, -(h * floorAt - h / 2) / s - h / 2); this.vw = w / s; this.vh = h / s; this.top = -h * floorAt / s;
+    const cx = STAGE_W / 2, cy = this.top + this.vh / 2;
+    if (this.roomTall !== tall) { const key = tall ? 'room-tall' : 'room-wide'; this.roomTall = tall; const use = () => { this.room.setTexture(key); this.fitRoom(); }; if (this.textures.exists(key)) use(); else { this.load.image(key, `art/${key}.webp`); this.load.once('complete', use); this.load.start(); } }
+    this.fitRoom(); this.vignette.setPosition(cx, cy).setDisplaySize(this.vw + 4, this.vh + 4); this.dark.setPosition(cx, cy).setSize(this.vw + 8, this.vh + 8);
+  }
+  fitRoom() {
+    const tall = this.room.height > this.room.width, k = Math.max(this.vw / this.room.width, this.vh / this.room.height) * (tall ? 1.14 : 1.005), line = tall ? .735 : .845, h = this.room.height * k;
+    const y = clamp(FLOOR - line * h, this.top + this.vh - h, this.top); this.room.setOrigin(.5, 0).setScale(k).setPosition(STAGE_W / 2, y);
+  }
+
+  /* ---------- level ---------- */
+  build(index) {
+    if (this.things) { this.things.forEach(o => o.destroy()); this.matter.world.remove(this.matter.world.getAllBodies()); }
+    this.tweens.killAll(); this.time.removeAllEvents();
+    const L = this.level = LEVELS[index]; this.index = index; this.things = []; this.solids = []; this.shards = []; this.drops = []; this.bean = null; this.trail = [];
+    Object.assign(this, { drag: null, beans: L.beans, used: 0, score: 0, broken: 0, breakable: L.objects.filter(o => BREAKABLE.includes(o.type)).length, over: false, tipped: false, filled: 0, poured: 0, pourWait: 0, idle: 0, slow: 1, slowFor: 0, acc: 0, ready: 0, clock: 0, light: 1, lastBreak: -9, chain: 0 });
+    const own = o => { this.things.push(o); return o; }, M = this.matter;
+    own({ destroy() {} });
+    M.add.rectangle(STAGE_W / 2, FLOOR + 60, 3000, 120, { isStatic: true, friction: .9, label: 'floor' });
+
+    /* light on the left: every shadow in the painting falls to the right */
+    this.lampGlow = own(this.add.image(38, -52, 'glow').setBlendMode('ADD').setDepth(3).setScale(2.5).setAlpha(.5));
+    own(this.add.image(38, FLOOR + 3, 'lantern').setOrigin(.5, 1).setDisplaySize(49, 95).setDepth(4));
+
+    /* the guest */
+    const D = L.dallah, k = 232 / 739, cupX = D.x + 57;
+    own(this.add.image(cupX + 105, -120, 'glow').setBlendMode('ADD').setTint(0x3f9a90).setScale(1.9).setAlpha(.3).setDepth(2));
+    this.guest = own(this.add.image(cupX - 45 * k, FLOOR + 5, 'guest').setOrigin(0, 1).setDepth(10)); this.guest.setScale(this.guestK = 232 / this.guest.height);
+    this.cup = own(this.add.image(cupX, -133, 'cup').setOrigin(.5, 1).setDisplaySize(40, 32.4).setDepth(12)); this.cupTop = -133 - 32;
+    this.coffee = own(this.add.graphics().setDepth(13));
+
+    /* plinth and the dallah, which tips around one corner of its base */
+    own(this.add.image(D.x + 5, FLOOR + 1, 'plinth').setOrigin(1, 1).setDisplaySize(84, D.y + 1).setDepth(8));
+    M.add.rectangle(D.x - 37, -D.y / 2, 74, D.y, { isStatic: true, friction: .6, label: 'plinth' });
+    this.pot = { a: 0, v: 0, x: D.x - 3, y: -D.y, body: M.add.rectangle(0, 0, 44, 92, { isStatic: true, friction: .4, label: 'dallah' }) };
+    this.pot.img = own(this.add.image(0, 0, 'dallah').setOrigin(.585, .992).setDepth(11)); this.pot.img.setScale(116 / this.pot.img.height); this.placePot();
+
+    for (const o of L.objects) this.solids.push(own(this.makeObject(o)));
+
+    /* slingshot */
+    this.bandBack = own(this.add.graphics().setDepth(19)); own(this.add.image(SLING.x, FLOOR + 5, 'sling').setOrigin(.5, 1).setDisplaySize(94, 147).setDepth(20)); this.bandFront = own(this.add.graphics().setDepth(23));
+    this.seat = own(this.add.image(SLING.x, SLING.y, 'bean').setDisplaySize(30, 34).setDepth(22));
+    this.dots = own(this.add.graphics().setDepth(18)); this.coach = own(this.add.graphics().setDepth(40));
+    this.fx = own(this.add.particles(0, 0, 'dot', { speed: { min: 60, max: 260 }, angle: { min: 200, max: 340 }, gravityY: 700, lifespan: 600, scale: { start: .3, end: 0 }, tint: 0x9a5a28, emitting: false }).setDepth(30));
+    this.dust = own(this.add.particles(0, 0, 'puff', { speed: { min: 10, max: 70 }, lifespan: 700, scale: { start: .5, end: 1.3 }, alpha: { start: .4, end: 0 }, tint: 0xb08a62, emitting: false }).setDepth(29));
+    this.sparks = own(this.add.particles(0, 0, 'dot', { speed: { min: 40, max: 230 }, lifespan: 700, gravityY: 260, scale: { start: .28, end: 0 }, tint: 0xffc562, blendMode: 'ADD', emitting: false }).setDepth(41));
+    this.dark.setAlpha(0); hud(this);
+  }
+
+  makeObject(o) {
+    const M = this.matter.add; let g;
+    if (o.type === 'crate') { g = M.image(o.x, -o.y, 'crate', null, { density: .0009, friction: .6, frictionStatic: .8, restitution: .05, chamfer: 0 }); g.setDisplaySize(o.size, o.size); g.hp = 2; }
+    if (o.type === 'beam') { g = M.image(o.x, -o.y, 'beam', null, { density: .0008, friction: .6, restitution: .05 }); g.setDisplaySize(o.w, o.h); g.hp = Infinity; }
+    if (o.type === 'pot') { g = M.image(o.x, -o.y - 27, 'pot'); g.setDisplaySize(50, 54); g.setBody({ type: 'rectangle', width: 46, height: 54 }, { density: .001, friction: .5, restitution: .1, chamfer: { radius: 12 } }); g.hp = 1; }
+    if (o.type === 'lantern') { g = M.image(o.x, -o.y - 31, 'lantern'); g.setDisplaySize(32, 62); g.setBody({ type: 'rectangle', width: 28, height: 62 }, { density: .001, friction: .6, restitution: .1 }); g.hp = 1; g.glow = this.add.image(o.x, -o.y - 26, 'glow').setBlendMode('ADD').setDepth(17).setScale(.9).setAlpha(.6); this.things.push(g.glow); }
+    g.kind = o.type; g.setDepth(15); g.setCollisionCategory(CAT.solid); g.setCollidesWith(CAT.solid); g.body.label = o.type; return g;
+  }
+
+  placePot() { const p = this.pot, c = Math.cos(p.a), s = Math.sin(p.a), lx = -22, ly = -46; p.img.setPosition(p.x, p.y).setRotation(p.a); this.matter.body.setPosition(p.body, { x: p.x + lx * c - ly * s, y: p.y + lx * s + ly * c }); this.matter.body.setAngle(p.body, p.a); }
+  spout() { const p = this.pot, c = Math.cos(p.a), s = Math.sin(p.a), x = 40, y = -69; return { x: p.x + x * c - y * s, y: p.y + x * s + y * c }; }
+
+  /* ---------- slingshot: drag anywhere ---------- */
+  get canShoot() { return this.screen === 'play' && !this.over && !this.tipped && this.beans > 0; }
+  grab(p) { if (this.drag || !this.canShoot) return; this.drag = { id: p.id, x0: p.x, y0: p.y, x: p.x, y: p.y, sounded: false }; }
+  pull(p) { const d = this.drag; if (!d || p.id !== d.id) return; d.x = p.x; d.y = p.y; if (!d.sounded && this.aim().power > .25) { d.sounded = true; this.play('pull'); } }
+  aim() {
+    const d = this.drag; if (!d) return { power: 0 }; const dx = d.x0 - d.x, dy = d.y0 - d.y, len = Math.hypot(dx, dy), full = Math.min(this.scale.width * .36, this.scale.height * .32, 150 * DPR()), power = clamp(len / full, 0, 1);
+    const ux = len ? dx / len : 1, uy = len ? dy / len : 0, v = MIN_SPEED + power * (MAX_SPEED - MIN_SPEED); return { power, ux, uy, vx: ux * v, vy: uy * v, x: SLING.x - ux * power * 72, y: SLING.y - uy * power * 72 };
+  }
+  release(p) { const d = this.drag; if (!d || p.id !== d.id) return; const a = this.aim(); this.drag = null; if (a.power > .1 && this.canShoot) this.launch(a.vx, a.vy); }
+  launch(vx, vy) {
+    if (this.bean) this.retire(this.bean); const b = this.bean = this.matter.add.image(SLING.x, SLING.y, 'bean'); b.setDisplaySize(30, 34); b.setCircle(BEAN_R, { density: .0042, friction: .5, frictionAir: 0, restitution: .25, label: 'bean' }); b.setCollisionCategory(CAT.solid); b.setCollidesWith(CAT.solid); b.setDepth(24); b.kind = 'bean'; b.age = 0; b.setVelocity(vx, vy); b.setAngularVelocity(.12); this.things.push(b);
+    this.beans--; this.used++; this.ready = .45; this.idle = 0; this.trail = []; this.trailOn = true; this.chain = 0; this.play('launch'); buzz(12); hud(this); hint('');
+  }
+  retire(b) { this.time.delayedCall(2200, () => this.fade(b)); }
+  fade(b) { if (this.bean === b) this.bean = null; if (!b.body || !b.active) return; b.setCollidesWith(0); b.setSensor(true); this.tweens.add({ targets: b, alpha: 0, duration: 250, onComplete: () => b.destroy() }); }
+
+  /* ---------- collisions ---------- */
+  hit(A, B) {
+    if (this.screen !== 'play' && !this.over) return;
+    const speed = Math.hypot(A.velocity.x - B.velocity.x, A.velocity.y - B.velocity.y), ga = A.gameObject, gb = B.gameObject; if (speed < 1.2) return;
+    if (ga === this.bean || gb === this.bean) this.trailOn = false;
+    for (const [me, other] of [[A, B], [B, A]]) {
+      if (me.label === 'dallah' && !other.isStatic) this.knockPot(other, speed);
+      const g = me.gameObject; if (!g || g.dead || !BREAKABLE.includes(g.kind)) continue;
+      const byBean = other.label === 'bean', force = speed * (byBean ? 1.5 : other.isStatic ? .85 : 1), limit = g.kind === 'crate' ? 6.2 : 4.6; if (force < limit || this.clock < .4) continue;
+      g.hp -= force > limit * 1.75 ? 2 : 1; const vel = byBean ? { ...other.velocity } : null, bean = other.gameObject;
+      /* change bodies only after the physics step has finished */
+      (this.after = this.after || []).push(() => { if (g.dead) return; if (g.hp > 0) { g.setTexture('crate2'); g.setDisplaySize(g.displayWidth, g.displayHeight); this.play('thud'); return; } this.smash(g, byBean); if (vel && bean && bean.body) bean.setVelocity(vel.x * .85, vel.y * .85); });
+    }
+    if (speed > 2.4 && this.clock - (this.lastThud || 0) > .07) { this.lastThud = this.clock; const wood = [A, B].some(b => /crate|beam|plinth/.test(b.label)); if (wood) this.play('thud', clamp(speed / 9, .2, 1)); else if ([A, B].some(b => b.label === 'dallah')) this.play('clang', clamp(speed / 9, .3, 1)); }
+  }
+  smash(g, direct) {
+    g.dead = true; this.broken++; const { x, y } = g, v = g.body.velocity, wood = g.kind === 'crate', chained = !direct || this.clock - this.lastBreak < .35; this.lastBreak = this.clock;
+    for (let i = 0; i < (wood ? 6 : 7); i++) {
+      const s = this.matter.add.image(x + Phaser.Math.Between(-18, 18), y + Phaser.Math.Between(-18, 18), wood ? 'beam' : 'shard'), w = wood ? Phaser.Math.Between(26, 46) : Phaser.Math.Between(13, 22), h = wood ? 9 : w * .9;
+      s.setDisplaySize(w, h); s.setBody({ type: 'rectangle', width: w, height: h }, { density: .0005, friction: .7, restitution: .25 }); s.setCollisionCategory(CAT.shard); s.setCollidesWith(CAT.solid); s.setDepth(16); if (g.kind === 'lantern') s.setTint(0xd8b060);
+      s.setVelocity(v.x * .5 + Phaser.Math.FloatBetween(-3, 3), v.y * .4 - Phaser.Math.FloatBetween(1, 5)); s.setAngularVelocity(Phaser.Math.FloatBetween(-.3, .3)); s.body.collisionFilter.mask = 0; this.shards.push(s); this.things.push(s);
+      this.tweens.add({ targets: s, alpha: 0, delay: 1500 + i * 90, duration: 500, onComplete: () => { s.destroy(); } });
+    }
+    this.dust.explode(wood ? 9 : 6, x, y); if (g.glow) { this.sparks.explode(26, x, y); g.glow.setVisible(false); this.play('puff'); }
+    this.play(wood ? 'crack' : 'smash'); buzz(18); let pts = POINTS[g.kind]; if (chained) pts += POINTS.chain; this.add_(pts, x, y - 20, chained ? 'Chain +' + pts : '+' + pts); g.destroy();
+  }
+  add_(n, x, y, text, big) { this.score += n; hud(this); this.pop(x, y, text, big); }
+  pop(x, y, text, big) { const c = this.cameras.main, e = document.createElement('div'); e.className = 'pop' + (big ? ' big' : ''); e.textContent = text; e.style.left = clamp(((x - c.scrollX - c.width / 2) * c.zoom + c.width / 2) / DPR(), 60, innerWidth - 60) + 'px'; e.style.top = ((y - c.scrollY - c.height / 2) * c.zoom + c.height / 2) / DPR() + 'px'; $('ui').append(e); setTimeout(() => e.remove(), 1000); }
+
+  /* ---------- the dallah ---------- */
+  knockPot(other, speed) {
+    const p = this.pot; if (this.tipped) return; const dir = other.position.x < p.x - 10 ? 1 : -.4; p.v += dir * clamp(speed * Math.min(other.mass, 4) * .8, .8, 5.5); this.play('clang', clamp(speed / 8, .35, 1)); this.sparks.explode(8, other.position.x, other.position.y); buzz(25);
+  }
+  stepPot(dt) {
+    const p = this.pot, END = 1.76, edge = .34; if (!p.v && !p.a) return;
+    p.v += (p.a > edge ? 9 : -13 * (p.a > 0 ? 1 : 0)) * dt; p.a += p.v * dt;
+    if (p.a > edge && !this.tipped) { this.tipped = true; this.slowFor = .75; this.drag = null; $('hud').classList.add('quiet'); }
+    if (p.a < 0) { p.a = 0; p.v = Math.abs(p.v) > .8 ? -p.v * .3 : 0; }
+    if (p.a > END) { p.a = END; p.v = Math.abs(p.v) > .7 ? -p.v * .22 : 0; }
+    this.placePot();
+  }
+  stepCoffee(dt) {
+    if (this.tipped && this.pot.a > 1.45 && this.poured < DROPS) { if (!this.poured) this.play('pour'); this.pourWait -= dt; while (this.pourWait <= 0 && this.poured < DROPS) { this.pourWait += .042; this.poured++; const s = this.spout(); this.drops.push({ x: s.x + Phaser.Math.FloatBetween(-1.5, 1.5), y: s.y, v: .6, img: this.keep(this.add.image(s.x, s.y, 'dot').setTint(0x7a4116).setDepth(11.5)) }); } }
+    for (const d of this.drops) {
+      d.v += GRAVITY; const y0 = d.y; d.y += d.v; d.img.setPosition(d.x, d.y).setDisplaySize(6.5, 9 + d.v * 1.6);
+      if (y0 < this.cupTop + 6 && d.y >= this.cupTop + 6 && Math.abs(d.x - this.cup.x) < 18) { d.gone = true; this.filled++; if (this.filled % 6 === 0) this.fx.explode(2, d.x, this.cupTop); if (this.filled === DROPS_TO_FILL) this.win(); }
+      else if (d.y > FLOOR) { d.gone = true; this.fx.explode(2, d.x, FLOOR); }
+      if (d.gone) d.img.destroy();
+    }
+    this.drops = this.drops.filter(d => !d.gone);
+  }
+  keep(o) { this.things.push(o); return o; }
+
+  /* ---------- results ---------- */
+  win() {
+    if (this.over) return; this.over = true; this.play('bell'); this.play('cup'); buzz([20, 40, 60]); const c = this.cup; this.sparks.explode(34, c.x, this.cupTop); this.add_(POINTS.coffee, c.x, this.cupTop - 70, 'Coffee served +1000', true);
+    this.time.delayedCall(900, () => { if (this.beans) this.add_(this.beans * POINTS.spare, SLING.x + 40, SLING.y - 60, this.beans + (this.beans > 1 ? ' beans left +' : ' bean left +') + this.beans * POINTS.spare); });
+    this.time.delayedCall(2300, () => { const share = this.broken / this.breakable, few = this.used <= this.level.par, stars = 1 + (few ? 1 : 0) + (few && share >= this.level.destruction ? 1 : 0); this.screen = 'result'; showResult(this, true, stars, Progress.record(this.index, stars, this.score)); });
+  }
+  lose() {
+    if (this.over) return; this.over = true; this.play('boom'); this.play('puff'); buzz([60, 60, 200]); hud(this);
+    this.tweens.add({ targets: this, light: 0, duration: 1700 }); this.time.delayedCall(2300, () => { this.screen = 'result'; showResult(this, false, 0, false); });
+  }
+
+  /* ---------- clock ---------- */
+  update(time, ms) { if (this.screen === 'pause' || window.__hold) return; this.tick(Math.min(ms, 50)); }
+  tick(ms) {
+    const dt = ms / 1000; if (this.slowFor > 0) this.slowFor -= dt; this.slow = lerp(this.slow, this.slowFor > 0 ? .38 : 1, 1 - Math.exp(-dt * 14)); this.acc += ms * this.slow;
+    let n = 0; while (this.acc >= STEP && n++ < 5) { this.acc -= STEP; this.fixed(STEP / 1000); } if (n >= 5) this.acc = 0; this.paint(dt);
+  }
+  fixed(dt) {
+    this.clock += dt; this.matter.world.step(STEP); if (this.after) { const q = this.after; this.after = null; q.forEach(f => f()); } this.stepPot(dt); this.stepCoffee(dt);
+    if (this.ready > 0) this.ready -= dt;
+    for (const s of this.shards) if (s.body && s.body.collisionFilter.mask === 0 && s.body.velocity.y > 0 && s.y > FLOOR - 26) s.body.collisionFilter.mask = CAT.solid;
+    this.shards = this.shards.filter(s => s.body); this.solids = this.solids.filter(s => { if (s.dead) return false; if (s.x < -400 || s.x > 1200) { s.dead = true; s.destroy(); return false; } return true; });
+    const b = this.bean; if (b && b.body) { b.age += dt; if (this.trailOn && Math.floor(b.age / .05) > this.trail.length) this.trail.push([b.x, b.y]); if (b.x > this.guest.x + 60 && !b.through && b.y > -230) { b.through = true; this.dust.explode(8, b.x, b.y); } if (b.age > 5 || b.x > 1300 || b.x < -300) this.fade(b); }
+    /* out of beans: wait until everything has settled, then the cup stays empty */
+    if (this.screen === 'play' && !this.over && !this.tipped && !this.beans) { const moving = this.pot.a > .02 || (b && b.body && Math.hypot(b.body.velocity.x, b.body.velocity.y) > .5) || this.solids.some(s => s.body.speed > .6); this.idle = moving ? 0 : this.idle + dt; if (this.idle > 1.2) this.lose(); }
+  }
+
+  paint(dt) {
+    const t = this.time.now / 1000, a = this.drag ? this.aim() : null, flick = 1 + .05 * Math.sin(t * 9) + .035 * Math.sin(t * 14.3);
+    /* the light sinks a little with every bean used */
+    const mood = this.over ? 1 : lerp(.8, 1, this.beans / this.level.beans); this.lampGlow.setAlpha(.5 * flick * this.light * mood); this.dark.setAlpha((1 - this.light) * .86 + (1 - mood) * .4);
+    for (const s of this.solids) if (s.glow && !s.dead) s.glow.setPosition(s.x, s.y).setAlpha(.6 * flick * this.light);
+    this.guest.setScale(this.guestK, this.guestK * (1 + .004 * Math.sin(t * 1.4)));
+    /* slingshot */
+    const seat = this.seat, loaded = this.beans > 0 && (this.ready <= 0 || a) && !this.tipped && !this.over; seat.setVisible(loaded); if (a && a.power) { seat.setPosition(a.x, a.y).setRotation(Math.atan2(a.uy, a.ux)); } else { seat.x = lerp(seat.x, SLING.x, .4); seat.y = lerp(seat.y, SLING.y, .4); seat.rotation *= .8; }
+    const L = { x: SLING.x - 30, y: -132 }, R = { x: SLING.x + 30, y: -132 }, B = loaded ? { x: seat.x, y: seat.y } : { x: SLING.x, y: SLING.y + 8 }; for (const [g, f] of [[this.bandBack, R], [this.bandFront, L]]) { g.clear(); g.lineStyle(9, 0x120a06).lineBetween(f.x, f.y, B.x, B.y); g.lineStyle(5, 0x8a4a26).lineBetween(f.x, f.y, B.x, B.y); }
+    /* aiming dots: the exact path of the bean */
+    const d = this.dots; d.clear(); if (a && a.power > .1) { let x = SLING.x, y = SLING.y, vy = a.vy; for (let i = 1; i < 90; i++) { vy += GRAVITY; x += a.vx; y += vy; if (y > FLOOR - 6 || x > 800) break; if (i % 3 === 0) { d.fillStyle(0x120a06, .7).fillCircle(x, y, 6 - i * .025); d.fillStyle(0xffe2a0, 1 - i * .006).fillCircle(x, y, 4.4 - i * .025); } } }
+    else if (this.beans && !this.tipped) for (const [x, y] of this.trail) d.fillStyle(0xf0dcb0, .3).fillCircle(x, y, 3);
+    /* first-shot lesson */
+    const c = this.coach; c.clear(); if (this.screen === 'play' && !this.used && !this.drag) { const k = (t * .45) % 1, p = Phaser.Math.Easing.Sine.InOut(clamp(k / .55, 0, 1)), al = k > .8 ? (1 - k) / .2 : 1, x = SLING.x - 62 * p, y = SLING.y + 70 * p; c.lineStyle(3, 0xffe2a0, .8 * al).lineBetween(SLING.x, SLING.y, x, y); c.fillStyle(0xffe2a0, .28 * al).fillCircle(x, y, 24); c.lineStyle(3, 0xffe2a0, al).strokeCircle(x, y, 24); }
+    /* coffee in the cup */
+    const g = this.coffee, f = clamp(this.filled / DROPS_TO_FILL, 0, 1); g.clear(); if (f > 0) { const x = this.cup.x, bot = -137, top = bot - 25 * f, half = y => 10 + 7.5 * Math.pow(clamp((bot - y) / 25, 0, 1), .5); g.fillStyle(0x5a2c10, .82); const pts = []; for (let i = 0; i <= 8; i++) { const y = lerp(bot, top, i / 8); pts.push({ x: x - half(y), y }); } for (let i = 8; i >= 0; i--) { const y = lerp(bot, top, i / 8); pts.push({ x: x + half(y), y }); } g.fillPoints(pts, true); g.fillStyle(0xc98238).fillRect(x - half(top), top - 1, half(top) * 2, 2.4); }
+  }
+
+  play(k, v = 1) { if (this.cache.audio.exists(k)) this.sound.play(k, { volume: SOUNDS[k] * v, rate: /thud|crack|smash|launch/.test(k) ? Phaser.Math.FloatBetween(.92, 1.08) : 1 }); }
+  ambience(on) { for (const k of ['room', 'breath']) { if (!this.cache.audio.exists(k)) continue; const s = this.sound.get(k) || this.sound.add(k, { loop: true, volume: SOUNDS[k] }); if (on && !s.isPlaying) s.play(); if (!on && s.isPlaying) s.stop(); } }
+}
+
+/* ---------- HTML around the stage ---------- */
+const DPR = () => Math.min(devicePixelRatio || 1, 2.5);
+const buzz = p => { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) { /* not supported */ } };
+let scene, hintTimer;
+function hint(text, secs = 5) { clearTimeout(hintTimer); $('hint').textContent = text || $('hint').textContent; $('hint').classList.toggle('on', !!text); if (text) hintTimer = setTimeout(() => $('hint').classList.remove('on'), secs * 1000); }
+function hud(s) { $('score').textContent = s.score.toLocaleString('en'); $('beans').innerHTML = Array.from({ length: s.level.beans }, (_, i) => `<img src="art/bean.webp" alt="" class="${i < s.beans ? '' : 'used'}">`).join(''); $('beans').setAttribute('aria-label', s.beans + ' coffee beans left'); }
+function showScreen(id) { for (const e of document.querySelectorAll('.screen')) e.classList.toggle('on', e.id === id); $('hud').classList.toggle('on', !id); $('hud').classList.remove('quiet'); if (id !== null) hint(''); }
+function drawMute(m) { for (const b of document.querySelectorAll('.mute')) { b.textContent = m ? 'Sound off' : 'Sound on'; b.setAttribute('aria-pressed', String(!m)); } }
+function startLevel(i = 0) { scene.build(i); scene.screen = 'play'; showScreen(null); $('levelName').textContent = `Level ${i + 1}: ${scene.level.name}`; hint(scene.level.hint, 7); scene.ambience(true); }
+const STAR = '<svg viewBox="0 0 48 46" aria-hidden="true"><path d="M24 2l6.6 14.2L46 18.1 34.6 28.7 37.6 44 24 36.4 10.4 44l3-15.3L2 18.1l15.4-1.9z"/></svg>';
+function showResult(s, won, stars, best) {
+  showScreen('result'); const L = s.level, share = Math.round(s.broken / s.breakable * 100), few = s.used <= L.par;
+  $('rTitle').textContent = won ? 'The cup is full.' : 'The cup is empty.'; $('rText').textContent = won ? 'He drinks. He holds it out again.' : 'The lantern fades. He is still waiting.';
+  $('rStars').hidden = !won; $('rStars').innerHTML = [1, 2, 3].map(n => `<i class="${n <= stars ? 'got' : ''}" style="--d:${n * .18}s">${STAR}</i>`).join(''); $('rStars').setAttribute('aria-label', stars + ' of 3 stars');
+  $('rScore').textContent = s.score.toLocaleString('en'); $('rBest').textContent = best ? 'New best score' : 'Best: ' + Math.max(Progress.best(s.index).score, won ? s.score : 0).toLocaleString('en');
+  $('rGoals').hidden = !won; $('rGoals').innerHTML = [[true, 'Coffee in the cup'], [few, `${L.par} beans or fewer (you used ${s.used})`], [few && share >= L.destruction * 100, `And break half the objects (you broke ${share}%)`]].map(([ok, t]) => `<li class="${ok ? 'ok' : ''}">${t}</li>`).join('');
+  $('retry').textContent = won ? 'Play again' : 'Try again';
+}
+function pause(on) { if (on && scene.screen !== 'play') return; if (!on && scene.screen !== 'pause') return; scene.screen = on ? 'pause' : 'play'; scene.drag = null; showScreen(on ? 'paused' : null); if (on) scene.sound.pauseAll(); else scene.sound.resumeAll(); }
+
+const size = () => [Math.round(innerWidth * DPR()), Math.round(innerHeight * DPR())];
+const game = new Phaser.Game({
+  type: Phaser.AUTO, parent: 'stage', width: size()[0], height: size()[1], backgroundColor: '#07080a', banner: false, scene: [Game],
+  scale: { mode: Phaser.Scale.NONE, zoom: 1 / DPR() }, loader: { imageLoadType: 'HTMLImageElement' }, input: { activePointers: 2 }, render: { antialias: true, powerPreference: 'high-performance' },
+  physics: { default: 'matter', matter: { gravity: { y: 1 }, positionIterations: 10, velocityIterations: 8, enableSleeping: false } }
+});
+game.events.once('ready', () => { scene = game.scene.getScene('game'); });
+let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { game.scale.setZoom(1 / DPR()); game.scale.resize(...size()); Object.assign(game.canvas.style, { width: innerWidth + 'px', height: innerHeight + 'px' }); game.scale.refresh(); }, 80); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && scene) pause(true); });
+$('playBtn').onclick = $('retry').onclick = $('restart').onclick = () => { scene.sound.resumeAll(); startLevel(0); };
+$('pauseBtn').onclick = () => pause(true); $('resume').onclick = () => pause(false);
+for (const b of document.querySelectorAll('.toMenu')) b.onclick = () => { scene.sound.stopAll(); scene.build(0); scene.screen = 'menu'; showScreen('menu'); };
+for (const b of document.querySelectorAll('.mute')) b.onclick = () => { scene.sound.mute = !scene.sound.mute; Progress.muted = scene.sound.mute; drawMute(scene.sound.mute); };
+addEventListener('keydown', e => { if (!scene) return; if (e.key === 'Escape') pause(scene.screen === 'play'); if (e.key.toLowerCase() === 'r' && scene.screen === 'play') startLevel(scene.index); });
+addEventListener('contextmenu', e => e.preventDefault());
+if (new URLSearchParams(location.search).has('test')) window.__g = { get s() { return scene; }, start: startLevel, game };
+})();
