@@ -30,8 +30,8 @@ window.FablemareStories = {
       id: 'guest', title: 'The Guest', episode: 'Episode 03', status: 'upcoming', category: 'desert',
       at: [54.2, 22.93], view: { lon: 54.2, lat: 22.96, r: .03, head: 200 }, image: '/guest-wide.jpg',
       text: 'A farm at the end of a dead caravan road. Three knocks. A guest whose coffee cup must never be left empty.',
-      facts: [['Where', 'Desert interior'], ['Film', '8:45'], ['Status', 'Finished · not yet released']],
-      page: '/legends/the-guest.html', line: 'Keep his cup full. Never ask his name.'
+      facts: [['Where', 'Desert interior'], ['Film', '8:45'], ['Game', 'The Last Pour'], ['Status', 'Finished · not yet released']],
+      page: '/legends/the-guest.html', game: '/games/the-guest/', line: 'Keep his cup full. Never ask his name.'
     }
   ],
   /* faint lights that only appear once the visitor is close */
