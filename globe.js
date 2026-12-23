@@ -174,7 +174,7 @@ void main(){
   tool('Whole globe', '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>', () => { live(); fly({ ...HOME, head: 0 }); });
 
   const labels = LABELS.map(([t, lon, lat, a, b, sea]) => { const n = el('span', 'globe-label' + (sea ? ' sea' : ''), t); n.setAttribute('aria-hidden', 'true'); layer.append(n); return { n, lon, lat, a, b, w: 0 }; });
-  const pins = Array.from(map.querySelectorAll('.pin')).map(n => ({ n, key: n.dataset.key, css: n.style.cssText, home: n.parentNode, up: n.dataset.key === 'umm', em: n.querySelector('em'), text: n.querySelector('em').textContent, cls: n.className }));
+  const pins = Array.from(map.querySelectorAll('.pin')).map(n => ({ n, key: n.dataset.key, css: n.style.cssText, home: n.parentNode, up: false, em: n.querySelector('em'), text: n.querySelector('em').textContent, cls: n.className }));
   const cluster = el('button', 'pin cluster'); cluster.type = 'button';
   cluster.innerHTML = '<i>3</i><em aria-hidden="true">Arabian Gulf</em>'; cluster.setAttribute('aria-label', 'The Arabian Gulf, 3 legends. Fly closer.');
   cluster.addEventListener('click', () => go('gulf'));
