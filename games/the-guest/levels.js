@@ -2,6 +2,7 @@
    par: two stars for this many beans or fewer. destruction: three stars for also breaking this share of the objects.
    far: how much further away the target stands. objects, coins and dallah move with it; way holds pieces along the road, in plain positions.
    out: played outside in the yard. arc: coins along the path of one good shot (at = share of the way).
+   steps: where the guest sits, one distance after another. closer: he moves to the next one after every miss. cups: he moves after every full cup.
    gift: power beans that come free with the level. dallah: the point it tips over, on the right edge of its plinth. */
 window.LEVELS = [
   {
@@ -198,6 +199,62 @@ window.LEVELS = [
       { type: 'shelf', x: 446, y: 400, w: 130, rope: 190 },
       { type: 'jar', x: 418, y: 410 },
       { type: 'jar', x: 472, y: 410 }
+    ]
+  },
+  {
+    name: 'The Silent Guest',
+    hint: 'Every miss brings him closer.',
+    beans: 5, par: 2, destruction: 0.25,
+    gift: { swift: 1, fire: 1, bomb: 1 },
+    dallah: { x: 513, y: 235 },
+    out: true, far: 1000, steps: [1000, 600, 200], closer: true,
+    arc: { deg: 40, power: 0.78, at: [0.2, 0.35, 0.5] },
+    objects: [],
+    way: [
+      { type: 'crate', x: 590, y: 31, size: 62 },
+      { type: 'crate', x: 590, y: 93, size: 62 },
+      { type: 'crate', x: 590, y: 155, size: 62 },
+      { type: 'crate', x: 590, y: 217, size: 62 },
+      { type: 'pot', x: 590, y: 248 },
+      { type: 'crate', x: 420, y: 28, size: 56 },
+      { type: 'jar', x: 420, y: 56 },
+      { type: 'gate', x: 1002, y: 165, w: 80, h: 330 },
+      { type: 'shelf', x: 1200, y: 440, w: 130, rope: 170 },
+      { type: 'jar', x: 1172, y: 450 },
+      { type: 'jar', x: 1226, y: 450 },
+      { type: 'stone', x: 1395, y: 36, size: 72 },
+      { type: 'stone', x: 1395, y: 108, size: 72 },
+      { type: 'stone', x: 1395, y: 180, size: 72 },
+      { type: 'stone', x: 1395, y: 252, size: 72 },
+      { type: 'jar', x: 1395, y: 288 }
+    ]
+  },
+  {
+    name: 'Keep Pouring',
+    hint: 'Three cups tonight. Fill the first.',
+    beans: 9, par: 5, destruction: 0.4,
+    gift: { swift: 1, fire: 2, bomb: 2 },
+    dallah: { x: 513, y: 235 },
+    out: true, far: 1140, steps: [300, 720, 1140], cups: 3,
+    arc: { deg: 42, power: 0.8, at: [0.35, 0.5, 0.62] },
+    objects: [],
+    way: [
+      { type: 'crate', x: 690, y: 31, size: 62 },
+      { type: 'crate', x: 690, y: 93, size: 62 },
+      { type: 'crate', x: 690, y: 155, size: 62 },
+      { type: 'crate', x: 690, y: 217, size: 62 },
+      { type: 'pot', x: 690, y: 248 },
+      { type: 'crate', x: 540, y: 28, size: 56 },
+      { type: 'lantern', x: 540, y: 56 },
+      { type: 'gate', x: 1095, y: 165, w: 80, h: 330 },
+      { type: 'shelf', x: 1300, y: 440, w: 130, rope: 170 },
+      { type: 'jar', x: 1272, y: 450 },
+      { type: 'jar', x: 1326, y: 450 },
+      { type: 'stone', x: 1512, y: 36, size: 72 },
+      { type: 'stone', x: 1512, y: 108, size: 72 },
+      { type: 'stone', x: 1512, y: 180, size: 72 },
+      { type: 'stone', x: 1512, y: 252, size: 72 },
+      { type: 'jar', x: 1512, y: 288 }
     ]
   }
 ];

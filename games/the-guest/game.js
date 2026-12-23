@@ -26,8 +26,8 @@ const POWERS = {
 const FLIGHT = 0.6, FLIGHT_NEAR = 0.5, SWIFT = 1.3;
 /* width, height and vertical centre of each bean picture */
 const SKIN = { bean: [30, 34, .5], swift: [31, 38, .5], fire: [32, 46, .62], bomb: [32, 46, .62] };
-const TITLES = [[0, 'Water Carrier'], [3, 'Coffee Server'], [6, 'Keeper of the Fire'], [10, 'Master of the Dallah'], [17, 'Host of the Last Night'], [24, 'Equal of the Guest']];
-const RIVALS = [['The Guest', 34000], ['The Night Traveller', 28000], ['The Camel Herder', 22000], ['The Well Digger', 16000], ['The Old Neighbour', 11000], ['The Lamp Seller', 6500], ['The Pearl Diver', 2500]];
+const TITLES = [[0, 'Water Carrier'], [3, 'Coffee Server'], [6, 'Keeper of the Fire'], [10, 'Master of the Dallah'], [20, 'Host of the Last Night'], [28, 'Equal of the Guest']];
+const RIVALS = [['The Guest', 44000], ['The Night Traveller', 36000], ['The Camel Herder', 28000], ['The Well Digger', 20000], ['The Old Neighbour', 13000], ['The Lamp Seller', 7500], ['The Pearl Diver', 3000]];
 /* the height each sprite is shown at, in world units */
 const SHOWN = { guest: 232, cup: 33, dallah: 116, pot: 54, crate: 70, crate2: 70, lantern: 95, bean: 34, beam: 18, sling: 147, hood: 232, drink: 232, fire: 48, bomb: 48, swift: 40, coin: 30, jar: 56, stone: 72, gate: 330, shelf: 42 };
 const CAT = { solid: 1, shard: 2 };
@@ -133,13 +133,13 @@ class Game extends Phaser.Scene {
     const bw = w / this.zoomMin, bh = h / this.zoomMin; this.area = { x: mid - bw / 2, y: -bh * floorAt, w: bw, h: bh };
     if (this.roomTall !== tall) { const key = tall ? 'room-tall' : 'room-wide'; this.roomTall = tall; const use = () => { this.room.setTexture(key); this.fitRoom(); }; if (this.textures.exists(key)) use(); else { this.load.image(key, `art/${key}.webp`); this.load.once('complete', use); this.load.start(); } }
     /* where the camera rests, and where it shows the target */
-    const half = w / this.zoom0 / 2, y = (.5 - floorAt) * h / this.zoom0; this.home = { x: tall ? TALL_X : F ? -190 + half : STAGE_W / 2, y, z: this.zoom0 }; this.goal = { x: (tall ? 400 : 380) + F, y, z: this.zoom0 };
+    const half = w / this.zoom0 / 2, y = (.5 - floorAt) * h / this.zoom0; this.home = { x: tall ? TALL_X : F ? -190 + half : STAGE_W / 2, y, z: this.zoom0 }; this.goal = { x: (tall ? 400 : 380) + this.at, y, z: this.zoom0 };
     this.fitRoom(); this.fitYard(); this.resetView();
   }
   fitYard() {
     const A = this.area, out = !!this.level.out; this.room.setVisible(!out); for (const o of [this.night, this.desert, this.skyFade, this.yard, this.sandFade, this.deep]) o.setVisible(out); if (!out) return;
-    const cx = A.x + A.w / 2, k = Math.max(2240, A.w + 60) / this.yard.width, H = this.yard.height * k, W = A.w + 40; this.night.setPosition(cx, A.y + A.h / 2).setSize(W, A.h + 40);
-    this.yard.setScale(k).setPosition(Math.min(-360, A.x - 20), FLOOR - H * .745); const low = this.yard.y + H; this.sandFade.setPosition(cx, low - 110).setDisplaySize(W, 111); this.deep.setPosition(cx, low - 1).setSize(W, Math.max(10, A.y + A.h - low + 40));
+    const cx = A.x + A.w / 2, left = Math.min(-360, A.x - 20), k = Math.max(2240, A.x + A.w + 20 - left) / this.yard.width, H = this.yard.height * k, W = A.w + 40; this.night.setPosition(cx, A.y + A.h / 2).setSize(W, A.h + 40);
+    this.yard.setScale(k).setPosition(left, FLOOR - H * .745); const low = this.yard.y + H; this.sandFade.setPosition(cx, low - 110).setDisplaySize(W, 111); this.deep.setPosition(cx, low - 1).setSize(W, Math.max(10, A.y + A.h - low + 40));
     const dw = Math.max(1500, W) * (this.scale.height > this.scale.width ? 1.4 : 1.1), slack = dw / 2 - W / 2; this.desert.setScale(dw / this.desert.width);
     /* slide the painting so the moon hangs over the target */
     this.moonShift = clamp(this.far * .19 + (this.scale.height > this.scale.width ? 130 : 330) - .295 * dw, -slack, slack); this.desert.y = FLOOR - 40; this.skyFade.setDisplaySize(W, this.desert.displayHeight * .3).setPosition(cx, this.desert.y - this.desert.displayHeight - 1);
@@ -157,6 +157,7 @@ class Game extends Phaser.Scene {
   }
   /* The camera helps. It shows the target first, gives room to pull the bean, flies with the bean, stays for whatever happens, and comes back. */
   stepCamera(dt) {
+    if (this.party) { if (!this.party.ready) return; const v = this.view, tall = this.scale.height > this.scale.width, z = Math.min(this.zoomMax, this.zoom0 * (tall ? 1.35 : 1.15)), k = 1 - Math.exp(-dt * 1.6); this.look(lerp(v.x, this.party.x - 20, k), lerp(v.y, (.5 - this.floorAt) * this.scale.height / z - (tall ? 40 : 0), k), lerp(v.z, z, k)); return; }
     const v = this.view, w = this.scale.width, h = this.scale.height, d = this.drag, F = this.far, floorY = z => (.5 - this.floorAt) * h / z;
     if (this.intro) { this.intro.t += dt; const k = Phaser.Math.Easing.Sine.InOut(clamp((this.intro.t - 1.1) / 1.5, 0, 1)), G = this.goal, H = this.home; this.look(lerp(G.x, H.x, k), lerp(G.y, H.y, k), lerp(G.z, H.z, k)); if (k >= 1) this.intro = null; return; }
     let x = v.x, y = v.y, z = v.z, pace = 5;
@@ -186,8 +187,8 @@ class Game extends Phaser.Scene {
     /* a wider view is kept from level to level; a close-up starts again from the full view */
     const wide = this.view && this.view.z < this.zoom0 * .99 && !this.far && !LEVELS[index].far; this.fingers.clear(); this.gesture = this.follow = this.intro = null;
     if (this.things) { this.things.forEach(o => o.destroy()); this.matter.world.remove(this.matter.world.getAllConstraints()); this.matter.world.remove(this.matter.world.getAllBodies()); }
-    this.tweens.killAll(); this.time.removeAllEvents();
-    const L = this.level = LEVELS[index], F = this.far = L.far || 0; this.vmax = F ? 1.22 * Math.sqrt(GRAVITY * (540 + F)) : MAX_SPEED; if (this.view && !wide) this.layout(); this.index = index; this.things = []; this.solids = []; this.shards = []; this.drops = []; this.bean = null; this.trail = [];
+    this.tweens.killAll(); this.tweens.resumeAll(); this.time.removeAllEvents(); this.time.paused = false;
+    const L = this.level = LEVELS[index], F = this.far = L.far || 0; this.at = L.steps ? L.steps[0] : F; this.step = 0; this.moving = false; this.party = null; this.vmax = F ? 1.22 * Math.sqrt(GRAVITY * (540 + F)) : MAX_SPEED; if (this.view && !wide) this.layout(); this.index = index; this.things = []; this.solids = []; this.shards = []; this.drops = []; this.bean = null; this.trail = [];
     Object.assign(this, { drag: null, beans: L.beans, used: 0, score: 0, broken: 0, breakable: [...L.objects, ...(L.way || [])].filter(o => BREAKABLE.includes(o.type)).length, over: false, tipped: false, filled: 0, poured: 0, pourWait: 0, idle: 0, slow: 1, slowFor: 0, acc: 0, ready: 0, clock: 0, light: 1, veil: 0, lastBreak: -9, chain: 0, power: null, coins: 0, eventAt: -9, eventX: 0, burning: [], twang: null, ropes: [], coinList: [], pending: 0, gift: { swift: 0, fire: 0, bomb: 0, ...L.gift } });
     const own = o => { this.things.push(o); return o; }, M = this.matter;
     own({ destroy() {} });
@@ -198,8 +199,8 @@ class Game extends Phaser.Scene {
     own(this.add.image(38, FLOOR + 3, 'lantern').setOrigin(.5, 1).setDisplaySize(49, 95).setDepth(4));
 
     /* the guest */
-    const D = { x: L.dallah.x + F, y: L.dallah.y }, k = 232 / 739, cupX = D.x + 57;
-    own(this.add.image(cupX + 105, -120, 'glow').setBlendMode('ADD').setTint(0x3f9a90).setScale(1.9).setAlpha(.3).setDepth(2));
+    const D = { x: L.dallah.x + this.at, y: L.dallah.y }, k = 232 / 739, cupX = D.x + 57;
+    this.aura = own(this.add.image(cupX + 105, -120, 'glow').setBlendMode('ADD').setTint(0x3f9a90).setScale(1.9).setAlpha(.3).setDepth(2));
     this.guest = own(this.add.image(cupX - 45 * k, FLOOR + 5, 'guest').setOrigin(0, 1).setDepth(10)); this.guest.setScale(this.guestK = 232 / this.guest.height);
     this.cup = own(this.add.image(cupX, -133, 'cup').setOrigin(.5, 1).setDisplaySize(40, 32.4).setDepth(12)); this.cupTop = -133 - 32;
     this.coffee = own(this.add.graphics().setDepth(13));
@@ -208,8 +209,8 @@ class Game extends Phaser.Scene {
     this.hood.setPosition(this.guest.x + this.guest.displayWidth * .601, this.hoodY); this.hoodTurn = 0;
 
     /* plinth and the dallah, which tips around one corner of its base */
-    own(this.add.image(D.x + 5, FLOOR + 1, 'plinth').setOrigin(1, 1).setDisplaySize(84, D.y + 1).setDepth(8));
-    M.add.rectangle(D.x - 37, -D.y / 2, 74, D.y, { isStatic: true, friction: .6, label: 'plinth' });
+    this.plinth = own(this.add.image(D.x + 5, FLOOR + 1, 'plinth').setOrigin(1, 1).setDisplaySize(84, D.y + 1).setDepth(8));
+    this.plinthBody = M.add.rectangle(D.x - 37, -D.y / 2, 74, D.y, { isStatic: true, friction: .6, label: 'plinth' });
     this.pot = { a: 0, v: 0, x: D.x - 3, y: -D.y, body: M.add.rectangle(0, 0, 44, 92, { isStatic: true, friction: .4, label: 'dallah' }) };
     this.pot.img = own(this.add.image(0, 0, 'dallah').setOrigin(.585, .992).setDepth(11)); this.pot.img.setScale(116 / this.pot.img.height); this.placePot();
 
@@ -259,11 +260,11 @@ class Game extends Phaser.Scene {
   spout() { const p = this.pot, c = Math.cos(p.a), s = Math.sin(p.a), x = 40, y = -69; return { x: p.x + x * c - y * s, y: p.y + x * s + y * c }; }
 
   /* ---------- slingshot: drag from the bean, or anywhere around it ---------- */
-  get canShoot() { return this.screen === 'play' && !this.over && !this.tipped && this.beans > 0; }
+  get canShoot() { return this.screen === 'play' && !this.moving && !this.owesStep && !this.over && !this.tipped && this.beans > 0; }
   get flying() { const b = this.bean; return b && b.body && !b.spent && b.age < 5 ? b : null; }
   has(k) { return this.gift[k] + Progress.owned(k); }
   choose(k) { if (!this.canShoot) return; if (this.power === k) this.power = null; else if (this.has(k)) { this.power = k; hint(POWERS[k].tip, 3); } else if (Progress.unlocked(k)) { if (Progress.coins >= POWERS[k].price) { Progress.buy(k); this.power = k; this.play('coin'); } else hint(`You need ${POWERS[k].price} coins.`, 2.5); } hud(this); }
-  grab(p) { const f = this.flying; if (f && f.power === 'bomb') { this.detonate(f); return; }
+  grab(p) { if (this.party && this.party.t > 1.5) { this.party.finish(); return; } const f = this.flying; if (f && f.power === 'bomb') { this.detonate(f); return; }
     if (this.drag || this.screen !== 'play') return; const at = this.worldAt(p.x, p.y), reach = Math.max(95, 62 * DPR() / this.view.z);
     if (this.fingers.size || !this.canShoot || at.x > SLING.x + reach || at.y < SLING.y - reach || at.y > FLOOR + 90) { if (this.fingers.size < 2) { this.fingers.set(p.id, { x: p.x, y: p.y, x0: p.x, y0: p.y }); this.startGesture(); } return; }
     this.follow = this.intro = null; this.drag = { z: this.view.z, id: p.id, x0: p.x, y0: p.y, x: p.x, y: p.y, sounded: false }; }
@@ -388,14 +389,73 @@ class Game extends Phaser.Scene {
   }
   keep(o) { this.things.push(o); return o; }
 
+  /* ---------- the guest changes place, only while the light is down ---------- */
+  comeTo(step, text, after) {
+    this.moving = true; this.follow = this.drag = null; this.play('puff'); this.time.delayedCall(350, () => this.play('boom', .7));
+    this.tweens.add({ targets: this, veil: 1, duration: 480, yoyo: true, hold: 520, ease: 'Sine.easeInOut', onComplete: () => { this.moving = false; } });
+    this.time.delayedCall(720, () => {
+      const dx = this.level.steps[step] - this.at; this.step = step; this.at += dx; this.goal.x += dx; for (const o of [this.guest, this.hood, this.cup, this.aura, this.plinth]) o.x += dx;
+      this.matter.body.setPosition(this.plinthBody, { x: this.plinthBody.position.x + dx, y: this.plinthBody.position.y }); const p = this.pot; p.x += dx; p.a = p.v = 0; this.placePot(); if (after) after();
+      if (this.bean) { this.bean.setCollidesWith(0); this.bean.setVisible(false); this.bean.spent = true; this.fade(this.bean); }
+      this.look(this.goal.x, this.goal.y, this.goal.z); this.intro = { t: -.5 }; hint(text, 3);
+    });
+  }
+  /* level 9: after every miss he is closer */
+  get owesStep() { const L = this.level; return !!L.closer && this.step < L.steps.length - 1 && this.used > this.step; }
+  stepGuest() {
+    if (!this.owesStep || this.moving || this.tipped || this.over || !this.beans) return;
+    const b = this.bean; if ((b && b.body && b.age < 2.6) || this.pot.a > .02 || this.burning.length || this.clock - this.eventAt < 1.3 || this.drag) return;
+    this.comeTo(this.step + 1, this.step ? 'He is closer.' : 'He moved. He is closer.');
+  }
+
   /* ---------- results ---------- */
   win() {
-    if (this.over) return; this.over = true; this.play('bell'); this.play('cup'); buzz([20, 40, 60]); const c = this.cup; this.sparks.explode(34, c.x, this.cupTop); this.add_(POINTS.coffee, c.x, this.cupTop - 70, 'Coffee served +1000', true);
+    const L = this.level; if (this.over || this.moving) return;
+    if (L.cups && this.step < L.cups - 1) {
+      this.moving = true;
+      const c = this.cup, n = this.step + 1; this.play('bell'); this.play('cup'); this.sparks.explode(34, c.x, this.cupTop); this.add_(POINTS.coffee, c.x, this.cupTop - 70, `Cup ${n} of ${L.cups} +1000`, true);
+      this.time.delayedCall(1500, () => this.comeTo(n, 'He holds it out again. Keep pouring.', () => { this.drops.forEach(d => d.img.destroy()); this.drops = []; this.poured = this.filled = 0; this.pourWait = 0; this.tipped = false; $('hud').classList.remove('quiet'); })); return;
+    }
+    this.over = true; this.play('bell'); this.play('cup'); buzz([20, 40, 60]); const c = this.cup; this.sparks.explode(34, c.x, this.cupTop); this.add_(POINTS.coffee, c.x, this.cupTop - 70, 'Coffee served +1000', true);
     this.time.delayedCall(900, () => { if (this.beans) this.add_(this.beans * POINTS.spare, SLING.x + 40, SLING.y - 60, this.beans + (this.beans > 1 ? ' beans left +' : ' bean left +') + this.beans * POINTS.spare); });
     /* he drinks: the light goes down, and when it comes back the cup is at the hood */
     const D = 1500; this.tweens.add({ targets: this, veil: 1, duration: 650, delay: D, yoyo: true, hold: 250, ease: 'Sine.easeInOut' });
     this.time.delayedCall(D + 760, () => { this.guest.setTexture('drink'); this.guest.setScale(this.guestK = 232 / this.guest.height); for (const o of [this.hood, this.cup, this.coffee]) o.setVisible(false); });
-    this.time.delayedCall(4300, () => { const share = this.broken / this.breakable, few = this.used <= this.level.par, stars = 1 + (few ? 1 : 0) + (few && share >= this.level.destruction ? 1 : 0); this.screen = 'result'; const before = { stars: Progress.best(this.index).stars, title: Progress.title() }, best = Progress.record(this.index, stars, this.score); this.coins += Math.max(0, stars - before.stars) * COINS.star; Progress.addCoins(this.coins); showResult(this, true, stars, best, before); });
+    this.time.delayedCall(4200, () => {
+      const share = this.broken / this.breakable, few = this.used <= this.level.par, stars = 1 + (few ? 1 : 0) + (few && share >= this.level.destruction ? 1 : 0), before = { stars: Progress.best(this.index).stars, title: Progress.title() };
+      const finish = () => { if (this.screen !== 'play') return; this.party = null; this.screen = 'result'; const best = Progress.record(this.index, stars, this.score); this.coins += Math.max(0, stars - before.stars) * COINS.star; Progress.addCoins(this.coins); showResult(this, true, stars, best, before); };
+      if (stars === 3) this.celebrate(before.stars < 3 ? 30 : 10, finish); else finish();
+    });
+  }
+  /* Three stars: the light goes down, and when it returns he is gone. His cup stands on the ground, full of gold, and three lanterns climb into the sky. */
+  celebrate(gift, finish) {
+    const x = this.guest.x + 62, P = this.party = { t: 0, x, loot: [], lamps: [], next: 0, finish, ready: false }; this.follow = null; $('hud').classList.add('quiet');
+    this.tweens.add({ targets: this, veil: 1, duration: 520, yoyo: true, hold: 420, ease: 'Sine.easeInOut' }); this.play('puff');
+    this.time.delayedCall(700, () => {
+      for (const o of [this.guest, this.hood, this.aura]) o.setVisible(false); P.ready = true;
+      this.cup.setVisible(true).setPosition(x, FLOOR + 3).setDisplaySize(62, 50); P.glow = this.keep(this.add.image(x, -40, 'glow').setBlendMode('ADD').setDepth(9).setScale(2).setAlpha(0)); this.tweens.add({ targets: P.glow, alpha: .75, duration: 900 });
+      for (const [dx, dy, a] of [[-13, -47, -.3], [12, -48, .25], [0, -54, 0]]) this.keep(this.add.image(x + dx, dy, 'coin').setDisplaySize(27, 27).setRotation(a).setDepth(11.8));
+      for (let i = 0; i < 3; i++) { const lx = x + [-165, 120, -30][i], g = this.keep(this.add.image(lx, 60, 'glow').setBlendMode('ADD').setDepth(5).setScale(1.5).setAlpha(0)), l = this.keep(this.add.image(lx, 60, 'lantern').setDepth(6).setDisplaySize(44, 85).setAlpha(0)); P.lamps.push({ x: lx, y: -30, at: .9 + i * .62, l, g, lit: false, i }); }
+      hint('He is gone. He left you a gift.', 5);
+    });
+    this.time.delayedCall(2600, () => { this.earn(gift); this.pop(x, -150, `A perfect pour  +${gift} coins`, true); this.play('coin'); });
+    this.time.delayedCall(6400, () => { if (this.party === P) finish(); });
+  }
+  stepParty(dt) {
+    const P = this.party; if (!P || !P.ready) return; P.t += dt; const t = P.t, R = Phaser.Math.FloatBetween;
+    /* each lantern lights with its own bell, one for each star, then floats up */
+    for (const L of P.lamps) {
+      const k = t - L.at; if (k < 0) continue; if (!L.lit) { L.lit = true; this.play('bell', .8, [.84, 1, 1.26][L.i]); this.sparks.explode(18, L.x, L.y); }
+      const y = L.y - 34 * k - 46 * k * k * .5 * Math.min(1, k), x = L.x + Math.sin(k * 1.3 + L.i * 2) * 14, a = clamp(k * 3, 0, 1); L.l.setPosition(x, y).setRotation(Math.sin(k * 1.3 + L.i * 2 + 1) * .07).setAlpha(a); L.g.setPosition(x, y + 6).setAlpha(a * .75);
+    }
+    /* gold leaps out of the cup, falls and settles on the ground */
+    if (t > 1.1 && t < 4 && P.loot.length < 46) { P.next -= dt; while (P.next <= 0) { P.next += .055; const c = this.keep(this.add.image(P.x, -46, 'coin').setDisplaySize(26, 26).setDepth(Math.random() < .5 ? 11.7 : 12.5)); P.loot.push({ c, x: P.x + R(-10, 10), y: -48, vx: R(-150, 150), vy: R(-620, -330), r: R(0, 6), w: R(5, 11), rest: false, floor: FLOOR - R(2, 9) }); if (P.loot.length % 5 === 0) this.play('coin', .35, R(.9, 1.25)); } }
+    for (const o of P.loot) {
+      if (o.rest) continue; o.vy += 1000 * dt; o.x += o.vx * dt; o.y += o.vy * dt; o.r += o.w * dt;
+      if (o.y > o.floor && o.vy > 0) { o.y = o.floor; o.vy *= -.36; o.vx *= .55; o.w *= .5; if (o.vy > -45) { o.rest = true; o.c.setDisplaySize(26, 9).setPosition(o.x, o.floor); continue; } }
+      o.c.setPosition(o.x, o.y).setDisplaySize(26 * Math.max(.18, Math.abs(Math.cos(o.r))), 26);
+    }
+    if (Math.random() < dt * 26) this.sparks.emitParticleAt(P.x + R(-22, 22), -50, 1);
   }
   lose() {
     if (this.over) return; this.over = true; this.play('boom'); this.play('puff'); buzz([60, 60, 200]); hud(this);
@@ -409,20 +469,20 @@ class Game extends Phaser.Scene {
     let n = 0; while (this.acc >= STEP && n++ < 5) { this.acc -= STEP; this.fixed(STEP / 1000); } if (n >= 5) this.acc = 0; this.paint(dt);
   }
   fixed(dt) {
-    if (this.bean && this.bean.body) { const o = this.bean; o.px = o.x; o.py = o.y; o.pr = o.rotation; } this.clock += dt; this.matter.world.step(STEP); if (this.after) { const q = this.after; this.after = null; q.forEach(f => f()); } this.stepFire(dt); this.stepCoins(); this.stepPot(dt); this.stepCoffee(dt);
+    if (this.bean && this.bean.body) { const o = this.bean; o.px = o.x; o.py = o.y; o.pr = o.rotation; } this.clock += dt; this.matter.world.step(STEP); if (this.after) { const q = this.after; this.after = null; q.forEach(f => f()); } this.stepFire(dt); this.stepGuest(); this.stepCoins(); this.stepPot(dt); this.stepCoffee(dt);
     if (this.ready > 0) this.ready -= dt;
     for (const s of this.shards) if (s.body && s.body.collisionFilter.mask === 0 && s.body.velocity.y > 0 && s.y > FLOOR - 26) s.body.collisionFilter.mask = CAT.solid;
     this.shards = this.shards.filter(s => s.body); this.solids = this.solids.filter(s => { if (s.dead) return false; if (s.x < -400 || s.x > 1200 + this.far) { for (const r of this.ropes) if (r.g === s) this.cut(r); s.dead = true; s.destroy(); return false; } return true; });
     const b = this.bean; if (b && b.body) { b.age += dt; if (this.trailOn && Math.floor(b.age / .05) > this.trail.length) this.trail.push([b.x, b.y]); if (b.x > this.guest.x + 60 && !b.through && b.y > -230) { b.through = true; this.dust.explode(8, b.x, b.y); } if (b.age > 5 || b.x > 1300 + this.far || b.x < -300) this.fade(b); }
     /* out of beans: wait until everything has settled, then the cup stays empty */
-    if (this.screen === 'play' && !this.over && !this.tipped && !this.beans) { const moving = this.pot.a > .02 || (b && b.body && Math.hypot(b.body.velocity.x, b.body.velocity.y) > .5) || this.burning.length || this.ropes.some(r => r.burn !== undefined) || this.solids.some(s => !s.hung && s.body.speed > .6); this.idle = moving ? 0 : this.idle + dt; if (this.idle > 1.2) this.lose(); }
+    if (this.screen === 'play' && !this.over && !this.moving && !this.tipped && !this.beans) { const moving = this.pot.a > .02 || (b && b.body && Math.hypot(b.body.velocity.x, b.body.velocity.y) > .5) || this.burning.length || this.ropes.some(r => r.burn !== undefined) || this.solids.some(s => !s.hung && s.body.speed > .6); this.idle = moving ? 0 : this.idle + dt; if (this.idle > 1.2) this.lose(); }
   }
 
   paint(dt) {
     /* time runs slower than the screen while a bean flies, so its picture is drawn between two physics steps */
     const bb = this.bean, sk = this.beanSkin, live = bb && bb.body && !bb.spent; sk.setVisible(!!live);
     if (live) { const q = bb.px === undefined ? 1 : clamp(this.acc / STEP, 0, 1); bb.setVisible(false); if (sk.texture.key !== bb.texture.key) sk.setTexture(bb.texture.key); sk.setDisplaySize(bb.displayWidth, bb.displayHeight).setOrigin(.5, bb.originY).setAlpha(bb.alpha); bb.dx = lerp(bb.px === undefined ? bb.x : bb.px, bb.x, q); bb.dy = lerp(bb.py === undefined ? bb.y : bb.py, bb.y, q); let turn = bb.rotation - (bb.pr === undefined ? bb.rotation : bb.pr); turn = Math.atan2(Math.sin(turn), Math.cos(turn)); sk.setPosition(bb.dx, bb.dy).setRotation(bb.rotation - turn * (1 - q)); }
-    this.stepCamera(dt);
+    this.stepParty(dt); this.stepCamera(dt);
     const t = this.time.now / 1000, a = this.drag ? this.aim() : null, flick = 1 + .05 * Math.sin(t * 9) + .035 * Math.sin(t * 14.3);
     /* the light sinks a little with every bean used */
     const mood = this.over ? 1 : lerp(.8, 1, this.beans / this.level.beans); this.lampGlow.setAlpha(.5 * flick * this.light * mood); this.dark.setAlpha(Math.max((1 - this.light) * .86 + (1 - mood) * .4, this.veil));
@@ -455,7 +515,7 @@ class Game extends Phaser.Scene {
     const g = this.coffee, f = clamp(this.filled / DROPS_TO_FILL, 0, 1); g.clear(); if (f > 0) { const x = this.cup.x, bot = -137, top = bot - 25 * f, half = y => 10 + 7.5 * Math.pow(clamp((bot - y) / 25, 0, 1), .5); g.fillStyle(0x5a2c10, .82); const pts = []; for (let i = 0; i <= 8; i++) { const y = lerp(bot, top, i / 8); pts.push({ x: x - half(y), y }); } for (let i = 8; i >= 0; i--) { const y = lerp(bot, top, i / 8); pts.push({ x: x + half(y), y }); } g.fillPoints(pts, true); g.fillStyle(0xc98238).fillRect(x - half(top), top - 1, half(top) * 2, 2.4); }
   }
 
-  play(k, v = 1) { if (this.cache.audio.exists(k)) this.sound.play(k, { volume: SOUNDS[k] * v, rate: /thud|crack|smash|launch/.test(k) ? Phaser.Math.FloatBetween(.92, 1.08) : 1 }); }
+  play(k, v = 1, rate) { if (this.cache.audio.exists(k)) this.sound.play(k, { volume: SOUNDS[k] * v, rate: rate || (/thud|crack|smash|launch/.test(k) ? Phaser.Math.FloatBetween(.92, 1.08) : 1) }); }
   ambience(on) { for (const k of ['room', 'breath']) { if (!this.cache.audio.exists(k)) continue; const s = this.sound.get(k) || this.sound.add(k, { loop: true, volume: SOUNDS[k] }); if (on && !s.isPlaying) s.play(); if (!on && s.isPlaying) s.stop(); } }
 }
 
@@ -474,7 +534,7 @@ function showScreen(id) { for (const e of document.querySelectorAll('.screen')) 
 function drawMute(m) { for (const b of document.querySelectorAll('.mute')) { b.textContent = m ? 'Sound off' : 'Sound on'; b.setAttribute('aria-pressed', String(!m)); } }
 function startLevel(i = 0) { scene.sound.resumeAll(); scene.build(i); scene.screen = 'play'; if (scene.far) { scene.intro = { t: 0 }; scene.stepCamera(0); } showScreen(null); $('levelName').textContent = `Level ${i + 1}: ${scene.level.name}`; hint(scene.level.hint, 7); scene.ambience(true); }
 const STAR = '<svg viewBox="0 0 48 46" aria-hidden="true"><path d="M24 2l6.6 14.2L46 18.1 34.6 28.7 37.6 44 24 36.4 10.4 44l3-15.3L2 18.1l15.4-1.9z"/></svg>';
-const stars3 = n => [1, 2, 3].map(k => `<i class="${k <= n ? 'got' : ''}" style="--d:${k * .18}s">${STAR}</i>`).join('');
+const stars3 = n => [1, 2, 3].map(k => `<i class="${k <= n ? 'got' : ''}" style="--d:${k * .42}s">${STAR}</i>`).join('');
 const nice = n => n.toLocaleString('en');
 /* every menu page is drawn from the save each time it opens */
 const Pages = {
@@ -498,15 +558,16 @@ function openPage(id) { if (Pages[id]) Pages[id](); scene.screen = id; showScree
 function toMenu() { scene.sound.stopAll(); scene.build(0); openPage('menu'); }
 function showResult(s, won, stars, best, before) {
   showScreen('result'); $('result').classList.toggle('lost', !won); const L = s.level, share = Math.round(s.broken / s.breakable * 100), few = s.used <= L.par;
-  $('rTitle').textContent = won ? 'The cup is full.' : 'The cup is empty.'; $('rText').textContent = won ? 'He drinks. He holds it out again.' : 'The lantern fades. He is still waiting.';
-  $('rStars').hidden = !won; $('rStars').innerHTML = stars3(stars); $('rStars').setAttribute('aria-label', stars + ' of 3 stars');
+  $('rTitle').textContent = won ? stars === 3 ? 'A perfect pour.' : 'The cup is full.' : 'The cup is empty.'; $('rText').textContent = won ? stars === 3 ? 'He is gone. For tonight.' : scene.level.cups ? 'Three cups. The night is over.' : 'He drinks. He holds it out again.' : 'The lantern fades. He is still waiting.';
+  $('rStars').hidden = !won; $('rStars').innerHTML = stars3(stars); $('result').classList.toggle('perfect', stars === 3); $('embers').innerHTML = stars === 3 ? Array.from({ length: 22 }, (_, i) => `<i style="left:${(i * 37) % 100}%;--s:${3 + i % 4}px;--t:${5 + i % 5}s;--w:${-(i * 1.7) % 8}s"></i>`).join('') : '';
+  if (won) for (let i = 1; i <= stars; i++) setTimeout(() => { if (scene.screen === 'result') scene.play('bell', .7, [.84, 1, 1.26][i - 1]); }, i * 420 + 150); $('rStars').setAttribute('aria-label', stars + ' of 3 stars');
   $('rScore').textContent = nice(s.score); $('rBest').innerHTML = `${best ? 'New best score' : 'Best: ' + nice(Math.max(Progress.best(s.index).score, won ? s.score : 0))} <span class="got-coins">${COIN}+${s.coins}</span>`;
   const news = []; if (won) { if (Progress.title() !== before.title) news.push(`New title: ${Progress.title()}`); for (const k in POWERS) if (POWERS[k].after === s.index && !before.stars) news.push(`${POWERS[k].name}s are now in the shop`); }
   $('rNews').hidden = !news.length; $('rNews').innerHTML = news.map(t => `<span>${t}</span>`).join('');
   $('rGoals').hidden = !won; $('rGoals').innerHTML = [[true, 'Coffee in the cup'], [few, `${L.par} beans or fewer (you used ${s.used})`], [few && share >= L.destruction * 100, `And break ${Math.round(L.destruction * 100)}% of the objects (you broke ${share}%)`]].map(([ok, t]) => `<li class="${ok ? 'ok' : ''}">${t}</li>`).join('');
   const more = won && s.index + 1 < LEVELS.length; $('next').hidden = !more; $('retry').textContent = won ? 'Play again' : 'Try again'; $('retry').classList.toggle('main', !more);
 }
-function pause(on) { if (on && scene.screen !== 'play') return; if (!on && scene.screen !== 'pause') return; scene.screen = on ? 'pause' : 'play'; scene.drag = null; showScreen(on ? 'paused' : null); if (on) scene.sound.pauseAll(); else scene.sound.resumeAll(); }
+function pause(on) { if (on && scene.screen !== 'play') return; if (!on && scene.screen !== 'pause') return; scene.screen = on ? 'pause' : 'play'; scene.drag = null; scene.time.paused = on; on ? scene.tweens.pauseAll() : scene.tweens.resumeAll(); showScreen(on ? 'paused' : null); if (on) scene.sound.pauseAll(); else scene.sound.resumeAll(); }
 
 const size = () => [Math.round(innerWidth * DPR()), Math.round(innerHeight * DPR())];
 const game = new Phaser.Game({

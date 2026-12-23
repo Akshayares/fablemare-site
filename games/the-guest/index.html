@@ -40,6 +40,7 @@ button:focus-visible,a:focus-visible{outline:2px solid #ffd98a;outline-offset:3p
 .power img:not(.coin){height:54px}.power b{font-size:1.05rem;line-height:1}
 .power .sel{background:#3a2208;border-color:#ffc75c;box-shadow:0 0 0 2px #ffc75c}
 .quiet .icon{opacity:0;pointer-events:none}
+.quiet~.power{opacity:0!important;pointer-events:none}
 .hint{position:absolute;left:24px;right:24px;top:calc(98px + var(--t));margin:0;text-align:center;font-size:clamp(1.5rem,6.4vw,2.1rem);font-weight:700;line-height:1.15;text-shadow:0 0 22px #000,0 2px 6px #000;opacity:0;transition:opacity .5s;text-wrap:balance}
 .hint.on{opacity:1}
 .pop{position:absolute;transform:translate(-50%,-50%);font-weight:700;font-size:1.25rem;color:#ffe2a6;text-shadow:0 0 10px #000,0 1px 4px #000;white-space:nowrap;animation:pop 1s ease-out forwards}
@@ -64,7 +65,7 @@ h2{font-size:clamp(2.2rem,10vw,3.2rem)}
 .stars i{width:58px;height:56px}
 .stars svg{width:100%;height:100%;fill:rgba(239,230,210,.1);stroke:rgba(239,230,210,.35);stroke-width:1.5}
 .stars .got svg{fill:#ffc75c;stroke:#7d5518;animation:star .5s var(--d) cubic-bezier(.2,1.5,.4,1) both}
-@keyframes star{from{transform:scale(0) rotate(-40deg)}}
+@keyframes star{from{transform:scale(0) rotate(-120deg)}60%{transform:scale(1.35) rotate(8deg)}}
 .big{display:block;margin-top:14px;font-size:2.8rem;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
 .best{color:var(--muted);margin-top:4px}
 .goals{list-style:none;margin:16px 0 0;padding:0;text-align:left}
@@ -95,6 +96,14 @@ h2{font-size:clamp(2.2rem,10vw,3.2rem)}
 .note{font-size:1rem!important;color:var(--muted)!important}
 .got-coins{color:var(--ink);margin-left:10px;white-space:nowrap}
 .news span{display:block;padding:9px 12px;border:1px solid var(--gold);color:#ffe2a6;font-weight:700}.news span+span{margin-top:6px}
+.embers{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.embers i{position:absolute;bottom:-12px;width:var(--s);height:var(--s);border-radius:50%;background:#ffc75c;box-shadow:0 0 8px 2px rgba(255,170,60,.6);animation:ember var(--t) var(--w) linear infinite}
+@keyframes ember{0%{transform:none;opacity:0}12%{opacity:.9}70%{opacity:.7}100%{transform:translate(26px,-92vh);opacity:0}}
+#result .in{position:relative}
+.perfect .stars{position:relative}
+.perfect .stars::before{content:"";position:absolute;left:50%;top:50%;width:340px;height:340px;margin:-170px;background:repeating-conic-gradient(rgba(255,199,92,.2) 0 9deg,transparent 9deg 24deg);-webkit-mask-image:radial-gradient(#000,transparent 68%);mask-image:radial-gradient(#000,transparent 68%);animation:rays 40s linear infinite}
+.perfect .stars i{position:relative;width:70px;height:67px}.perfect h2{color:#ffd98a}
+@keyframes rays{to{transform:rotate(360deg)}}
 .loom{display:none}
 .lost{background:#050608;transition-duration:1.4s}
 .lost .loom{display:block;position:absolute;left:50%;top:calc(var(--t) + 2vh);height:58vh;max-width:none;transform:translateX(-50%);-webkit-mask-image:linear-gradient(#000 62%,transparent 97%);mask-image:linear-gradient(#000 62%,transparent 97%)}
@@ -115,7 +124,7 @@ h2{font-size:clamp(2.2rem,10vw,3.2rem)}
   .btn{display:inline-block;width:auto;min-width:150px;padding:0 20px;margin:12px 5px 0;min-height:46px}.btn.main{margin-top:12px}
   .stars{margin-top:8px}.stars i{width:40px;height:38px}.big{font-size:2rem;margin-top:8px}.goals{margin-top:8px}.goals li{padding:4px 0 4px 30px}.goals li::before{top:10px}
 }
-@media(prefers-reduced-motion:reduce){.stars .got svg,.pop{animation-duration:.01s}.pop{animation:none}}
+@media(prefers-reduced-motion:reduce){.embers{display:none}.perfect .stars::before{animation:none}.stars .got svg,.pop{animation-duration:.01s}.pop{animation:none}}
 </style>
 </head>
 <body>
@@ -131,13 +140,13 @@ h2{font-size:clamp(2.2rem,10vw,3.2rem)}
     <p class="standing" id="mTitle"></p>
     <button class="btn main" id="playBtn">Play</button><div class="row"><button class="btn" data-page="shop">Shop</button><button class="btn" data-page="ranks">Rank list</button></div><button class="btn mute">Sound on</button>
   </div></section>
-  <section class="screen page" id="levels"><div class="in"><h2>Levels</h2><ul class="list levels" id="levelList"></ul><p class="note">Two more levels are planned.</p><button class="btn toMenu">Back</button></div></section>
+  <section class="screen page" id="levels"><div class="in"><h2>Levels</h2><ul class="list levels" id="levelList"></ul><button class="btn toMenu">Back</button></div></section>
   <section class="screen page" id="shop"><div class="in"><h2>Shop</h2><p class="wallet" id="shopCoins"></p><ul class="list shop" id="shopList"></ul><p class="note">Earn coins by hitting them with a bean, breaking things and winning stars.</p><button class="btn main" data-page="levels">Levels</button><button class="btn toMenu">Back</button></div></section>
   <section class="screen page" id="ranks"><div class="in"><h2 id="rankTitle"></h2><p id="rankNext"></p><ol class="list ranks" id="rankList"></ol><p class="note">You are ranked by your best scores against characters from the story. Your scores are saved on this device.</p><button class="btn toMenu">Back</button></div></section>
   <section class="screen" id="paused"><div class="in"><h2>Paused</h2>
     <button class="btn main" id="resume">Continue</button><button class="btn" id="restart">Restart level</button><button class="btn mute">Sound on</button><button class="btn toMenu">Main menu</button>
   </div></section>
-  <section class="screen" id="result"><img class="loom" src="art/loom.webp" alt=""><div class="in"><h2 id="rTitle"></h2><p id="rText"></p>
+  <section class="screen" id="result"><img class="loom" src="art/loom.webp" alt=""><div class="embers" id="embers" aria-hidden="true"></div><div class="in"><h2 id="rTitle"></h2><p id="rText"></p>
     <div class="stars" id="rStars" role="img"></div><b class="big" id="rScore"></b><div class="best" id="rBest"></div><p class="news" id="rNews" hidden></p><ul class="goals" id="rGoals"></ul>
     <button class="btn main" id="next">Next level</button><button class="btn main" id="retry">Play again</button><div class="row"><button class="btn" data-page="shop">Shop</button><button class="btn" data-page="levels">Levels</button></div>
   </div></section>
