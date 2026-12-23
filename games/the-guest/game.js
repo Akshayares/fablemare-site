@@ -157,7 +157,6 @@ class Game extends Phaser.Scene {
   }
   /* The camera helps. It shows the target first, gives room to pull the bean, flies with the bean, stays for whatever happens, and comes back. */
   stepCamera(dt) {
-    if (this.party) { if (!this.party.ready) return; const v = this.view, tall = this.scale.height > this.scale.width, z = Math.min(this.zoomMax, this.zoom0 * (tall ? 1.35 : 1.15)), k = 1 - Math.exp(-dt * 1.6); this.look(lerp(v.x, this.party.x - 20, k), lerp(v.y, (.5 - this.floorAt) * this.scale.height / z - (tall ? 40 : 0), k), lerp(v.z, z, k)); return; }
     const v = this.view, w = this.scale.width, h = this.scale.height, d = this.drag, F = this.far, floorY = z => (.5 - this.floorAt) * h / z;
     if (this.intro) { this.intro.t += dt; const k = Phaser.Math.Easing.Sine.InOut(clamp((this.intro.t - 1.1) / 1.5, 0, 1)), G = this.goal, H = this.home; this.look(lerp(G.x, H.x, k), lerp(G.y, H.y, k), lerp(G.z, H.z, k)); if (k >= 1) this.intro = null; return; }
     let x = v.x, y = v.y, z = v.z, pace = 5;
@@ -188,7 +187,7 @@ class Game extends Phaser.Scene {
     const wide = this.view && this.view.z < this.zoom0 * .99 && !this.far && !LEVELS[index].far; this.fingers.clear(); this.gesture = this.follow = this.intro = null;
     if (this.things) { this.things.forEach(o => o.destroy()); this.matter.world.remove(this.matter.world.getAllConstraints()); this.matter.world.remove(this.matter.world.getAllBodies()); }
     this.tweens.killAll(); this.tweens.resumeAll(); this.time.removeAllEvents(); this.time.paused = false;
-    const L = this.level = LEVELS[index], F = this.far = L.far || 0; this.at = L.steps ? L.steps[0] : F; this.step = 0; this.moving = false; this.party = null; this.vmax = F ? 1.22 * Math.sqrt(GRAVITY * (540 + F)) : MAX_SPEED; if (this.view && !wide) this.layout(); this.index = index; this.things = []; this.solids = []; this.shards = []; this.drops = []; this.bean = null; this.trail = [];
+    const L = this.level = LEVELS[index], F = this.far = L.far || 0; this.at = L.steps ? L.steps[0] : F; this.step = 0; this.moving = false; this.vmax = F ? 1.22 * Math.sqrt(GRAVITY * (540 + F)) : MAX_SPEED; if (this.view && !wide) this.layout(); this.index = index; this.things = []; this.solids = []; this.shards = []; this.drops = []; this.bean = null; this.trail = [];
     Object.assign(this, { drag: null, beans: L.beans, used: 0, score: 0, broken: 0, breakable: [...L.objects, ...(L.way || [])].filter(o => BREAKABLE.includes(o.type)).length, over: false, tipped: false, filled: 0, poured: 0, pourWait: 0, idle: 0, slow: 1, slowFor: 0, acc: 0, ready: 0, clock: 0, light: 1, veil: 0, lastBreak: -9, chain: 0, power: null, coins: 0, eventAt: -9, eventX: 0, burning: [], twang: null, ropes: [], coinList: [], pending: 0, gift: { swift: 0, fire: 0, bomb: 0, ...L.gift } });
     const own = o => { this.things.push(o); return o; }, M = this.matter;
     own({ destroy() {} });
@@ -264,7 +263,7 @@ class Game extends Phaser.Scene {
   get flying() { const b = this.bean; return b && b.body && !b.spent && b.age < 5 ? b : null; }
   has(k) { return this.gift[k] + Progress.owned(k); }
   choose(k) { if (!this.canShoot) return; if (this.power === k) this.power = null; else if (this.has(k)) { this.power = k; hint(POWERS[k].tip, 3); } else if (Progress.unlocked(k)) { if (Progress.coins >= POWERS[k].price) { Progress.buy(k); this.power = k; this.play('coin'); } else hint(`You need ${POWERS[k].price} coins.`, 2.5); } hud(this); }
-  grab(p) { if (this.party && this.party.t > 1.5) { this.party.finish(); return; } const f = this.flying; if (f && f.power === 'bomb') { this.detonate(f); return; }
+  grab(p) { const f = this.flying; if (f && f.power === 'bomb') { this.detonate(f); return; }
     if (this.drag || this.screen !== 'play') return; const at = this.worldAt(p.x, p.y), reach = Math.max(95, 62 * DPR() / this.view.z);
     if (this.fingers.size || !this.canShoot || at.x > SLING.x + reach || at.y < SLING.y - reach || at.y > FLOOR + 90) { if (this.fingers.size < 2) { this.fingers.set(p.id, { x: p.x, y: p.y, x0: p.x, y0: p.y }); this.startGesture(); } return; }
     this.follow = this.intro = null; this.drag = { z: this.view.z, id: p.id, x0: p.x, y0: p.y, x: p.x, y: p.y, sounded: false }; }
@@ -423,39 +422,8 @@ class Game extends Phaser.Scene {
     this.time.delayedCall(D + 760, () => { this.guest.setTexture('drink'); this.guest.setScale(this.guestK = 232 / this.guest.height); for (const o of [this.hood, this.cup, this.coffee]) o.setVisible(false); });
     this.time.delayedCall(4200, () => {
       const share = this.broken / this.breakable, few = this.used <= this.level.par, stars = 1 + (few ? 1 : 0) + (few && share >= this.level.destruction ? 1 : 0), before = { stars: Progress.best(this.index).stars, title: Progress.title() };
-      const finish = () => { if (this.screen !== 'play') return; this.party = null; this.screen = 'result'; const best = Progress.record(this.index, stars, this.score); this.coins += Math.max(0, stars - before.stars) * COINS.star; Progress.addCoins(this.coins); showResult(this, true, stars, best, before); };
-      if (stars === 3) this.celebrate(before.stars < 3 ? 30 : 10, finish); else finish();
+      if (this.screen !== 'play') return; this.screen = 'result'; const best = Progress.record(this.index, stars, this.score); this.coins += Math.max(0, stars - before.stars) * COINS.star + (stars === 3 ? before.stars < 3 ? 30 : 10 : 0); Progress.addCoins(this.coins); showResult(this, true, stars, best, before);
     });
-  }
-  /* Three stars: the light goes down, and when it returns he is gone. His cup stands on the ground, full of gold, and three lanterns climb into the sky. */
-  celebrate(gift, finish) {
-    const x = this.guest.x + 62, P = this.party = { t: 0, x, loot: [], lamps: [], next: 0, finish, ready: false }; this.follow = null; $('hud').classList.add('quiet');
-    this.tweens.add({ targets: this, veil: 1, duration: 520, yoyo: true, hold: 420, ease: 'Sine.easeInOut' }); this.play('puff');
-    this.time.delayedCall(700, () => {
-      for (const o of [this.guest, this.hood, this.aura]) o.setVisible(false); P.ready = true;
-      this.cup.setVisible(true).setPosition(x, FLOOR + 3).setDisplaySize(62, 50); P.glow = this.keep(this.add.image(x, -40, 'glow').setBlendMode('ADD').setDepth(9).setScale(2).setAlpha(0)); this.tweens.add({ targets: P.glow, alpha: .75, duration: 900 });
-      for (const [dx, dy, a] of [[-13, -47, -.3], [12, -48, .25], [0, -54, 0]]) this.keep(this.add.image(x + dx, dy, 'coin').setDisplaySize(27, 27).setRotation(a).setDepth(11.8));
-      for (let i = 0; i < 3; i++) { const lx = x + [-165, 120, -30][i], g = this.keep(this.add.image(lx, 60, 'glow').setBlendMode('ADD').setDepth(5).setScale(1.5).setAlpha(0)), l = this.keep(this.add.image(lx, 60, 'lantern').setDepth(6).setDisplaySize(44, 85).setAlpha(0)); P.lamps.push({ x: lx, y: -30, at: .9 + i * .62, l, g, lit: false, i }); }
-      hint('He is gone. He left you a gift.', 5);
-    });
-    this.time.delayedCall(2600, () => { this.earn(gift); this.pop(x, -150, `A perfect pour  +${gift} coins`, true); this.play('coin'); });
-    this.time.delayedCall(6400, () => { if (this.party === P) finish(); });
-  }
-  stepParty(dt) {
-    const P = this.party; if (!P || !P.ready) return; P.t += dt; const t = P.t, R = Phaser.Math.FloatBetween;
-    /* each lantern lights with its own bell, one for each star, then floats up */
-    for (const L of P.lamps) {
-      const k = t - L.at; if (k < 0) continue; if (!L.lit) { L.lit = true; this.play('bell', .8, [.84, 1, 1.26][L.i]); this.sparks.explode(18, L.x, L.y); }
-      const y = L.y - 34 * k - 46 * k * k * .5 * Math.min(1, k), x = L.x + Math.sin(k * 1.3 + L.i * 2) * 14, a = clamp(k * 3, 0, 1); L.l.setPosition(x, y).setRotation(Math.sin(k * 1.3 + L.i * 2 + 1) * .07).setAlpha(a); L.g.setPosition(x, y + 6).setAlpha(a * .75);
-    }
-    /* gold leaps out of the cup, falls and settles on the ground */
-    if (t > 1.1 && t < 4 && P.loot.length < 46) { P.next -= dt; while (P.next <= 0) { P.next += .055; const c = this.keep(this.add.image(P.x, -46, 'coin').setDisplaySize(26, 26).setDepth(Math.random() < .5 ? 11.7 : 12.5)); P.loot.push({ c, x: P.x + R(-10, 10), y: -48, vx: R(-150, 150), vy: R(-620, -330), r: R(0, 6), w: R(5, 11), rest: false, floor: FLOOR - R(2, 9) }); if (P.loot.length % 5 === 0) this.play('coin', .35, R(.9, 1.25)); } }
-    for (const o of P.loot) {
-      if (o.rest) continue; o.vy += 1000 * dt; o.x += o.vx * dt; o.y += o.vy * dt; o.r += o.w * dt;
-      if (o.y > o.floor && o.vy > 0) { o.y = o.floor; o.vy *= -.36; o.vx *= .55; o.w *= .5; if (o.vy > -45) { o.rest = true; o.c.setDisplaySize(26, 9).setPosition(o.x, o.floor); continue; } }
-      o.c.setPosition(o.x, o.y).setDisplaySize(26 * Math.max(.18, Math.abs(Math.cos(o.r))), 26);
-    }
-    if (Math.random() < dt * 26) this.sparks.emitParticleAt(P.x + R(-22, 22), -50, 1);
   }
   lose() {
     if (this.over) return; this.over = true; this.play('boom'); this.play('puff'); buzz([60, 60, 200]); hud(this);
@@ -482,7 +450,7 @@ class Game extends Phaser.Scene {
     /* time runs slower than the screen while a bean flies, so its picture is drawn between two physics steps */
     const bb = this.bean, sk = this.beanSkin, live = bb && bb.body && !bb.spent; sk.setVisible(!!live);
     if (live) { const q = bb.px === undefined ? 1 : clamp(this.acc / STEP, 0, 1); bb.setVisible(false); if (sk.texture.key !== bb.texture.key) sk.setTexture(bb.texture.key); sk.setDisplaySize(bb.displayWidth, bb.displayHeight).setOrigin(.5, bb.originY).setAlpha(bb.alpha); bb.dx = lerp(bb.px === undefined ? bb.x : bb.px, bb.x, q); bb.dy = lerp(bb.py === undefined ? bb.y : bb.py, bb.y, q); let turn = bb.rotation - (bb.pr === undefined ? bb.rotation : bb.pr); turn = Math.atan2(Math.sin(turn), Math.cos(turn)); sk.setPosition(bb.dx, bb.dy).setRotation(bb.rotation - turn * (1 - q)); }
-    this.stepParty(dt); this.stepCamera(dt);
+    this.stepCamera(dt);
     const t = this.time.now / 1000, a = this.drag ? this.aim() : null, flick = 1 + .05 * Math.sin(t * 9) + .035 * Math.sin(t * 14.3);
     /* the light sinks a little with every bean used */
     const mood = this.over ? 1 : lerp(.8, 1, this.beans / this.level.beans); this.lampGlow.setAlpha(.5 * flick * this.light * mood); this.dark.setAlpha(Math.max((1 - this.light) * .86 + (1 - mood) * .4, this.veil));
@@ -534,7 +502,7 @@ function showScreen(id) { for (const e of document.querySelectorAll('.screen')) 
 function drawMute(m) { for (const b of document.querySelectorAll('.mute')) { b.textContent = m ? 'Sound off' : 'Sound on'; b.setAttribute('aria-pressed', String(!m)); } }
 function startLevel(i = 0) { scene.sound.resumeAll(); scene.build(i); scene.screen = 'play'; if (scene.far) { scene.intro = { t: 0 }; scene.stepCamera(0); } showScreen(null); $('levelName').textContent = `Level ${i + 1}: ${scene.level.name}`; hint(scene.level.hint, 7); scene.ambience(true); }
 const STAR = '<svg viewBox="0 0 48 46" aria-hidden="true"><path d="M24 2l6.6 14.2L46 18.1 34.6 28.7 37.6 44 24 36.4 10.4 44l3-15.3L2 18.1l15.4-1.9z"/></svg>';
-const stars3 = n => [1, 2, 3].map(k => `<i class="${k <= n ? 'got' : ''}" style="--d:${k * .42}s">${STAR}</i>`).join('');
+const stars3 = n => [1, 2, 3].map(k => `<i class="${k <= n ? 'got' : ''}">${STAR}</i>`).join('');
 const nice = n => n.toLocaleString('en');
 /* every menu page is drawn from the save each time it opens */
 const Pages = {
@@ -556,11 +524,14 @@ const Pages = {
 };
 function openPage(id) { if (Pages[id]) Pages[id](); scene.screen = id; showScreen(id); }
 function toMenu() { scene.sound.stopAll(); scene.build(0); openPage('menu'); }
+function countUp(el, to) { const t0 = performance.now(), run = now => { const k = Math.min(1, Math.max(0, (now - t0) / 900)); el.textContent = nice(Math.round(to * (1 - (1 - k) ** 3))); if (k < 1 && scene.screen === 'result') requestAnimationFrame(run); else el.textContent = nice(to); }; requestAnimationFrame(run); }
+$('result').addEventListener('click', e => { if (Stars.busy && $('result').classList.contains('wait')) { e.stopPropagation(); Stars.skip(); } }, true);
 function showResult(s, won, stars, best, before) {
   showScreen('result'); $('result').classList.toggle('lost', !won); const L = s.level, share = Math.round(s.broken / s.breakable * 100), few = s.used <= L.par;
-  $('rTitle').textContent = won ? stars === 3 ? 'A perfect pour.' : 'The cup is full.' : 'The cup is empty.'; $('rText').textContent = won ? stars === 3 ? 'He is gone. For tonight.' : scene.level.cups ? 'Three cups. The night is over.' : 'He drinks. He holds it out again.' : 'The lantern fades. He is still waiting.';
-  $('rStars').hidden = !won; $('rStars').innerHTML = stars3(stars); $('result').classList.toggle('perfect', stars === 3); $('embers').innerHTML = stars === 3 ? Array.from({ length: 22 }, (_, i) => `<i style="left:${(i * 37) % 100}%;--s:${3 + i % 4}px;--t:${5 + i % 5}s;--w:${-(i * 1.7) % 8}s"></i>`).join('') : '';
-  if (won) for (let i = 1; i <= stars; i++) setTimeout(() => { if (scene.screen === 'result') scene.play('bell', .7, [.84, 1, 1.26][i - 1]); }, i * 420 + 150); $('rStars').setAttribute('aria-label', stars + ' of 3 stars');
+  $('rTitle').textContent = won ? stars === 3 ? 'A perfect pour.' : 'The cup is full.' : 'The cup is empty.'; $('rText').textContent = won ? stars === 3 ? 'He drinks. He asks for nothing more.' : scene.level.cups ? 'Three cups. The night is over.' : 'He drinks. He holds it out again.' : 'The lantern fades. He is still waiting.';
+  const page = $('result'); $('rStars').hidden = !won; page.classList.toggle('perfect', stars === 3); page.classList.toggle('wait', stars === 3); page.scrollTop = 0;
+  if (won) Stars.start($('rStars'), stars, (k, v, rate) => scene.play(k, v, rate), () => { page.classList.remove('wait'); countUp($('rScore'), s.score); });
+  $('rStars').setAttribute('aria-label', stars + ' of 3 stars');
   $('rScore').textContent = nice(s.score); $('rBest').innerHTML = `${best ? 'New best score' : 'Best: ' + nice(Math.max(Progress.best(s.index).score, won ? s.score : 0))} <span class="got-coins">${COIN}+${s.coins}</span>`;
   const news = []; if (won) { if (Progress.title() !== before.title) news.push(`New title: ${Progress.title()}`); for (const k in POWERS) if (POWERS[k].after === s.index && !before.stars) news.push(`${POWERS[k].name}s are now in the shop`); }
   $('rNews').hidden = !news.length; $('rNews').innerHTML = news.map(t => `<span>${t}</span>`).join('');
@@ -587,5 +558,5 @@ for (const b of document.querySelectorAll('.toMenu')) b.onclick = toMenu;
 for (const b of document.querySelectorAll('.mute')) b.onclick = () => { scene.sound.mute = !scene.sound.mute; Progress.muted = scene.sound.mute; drawMute(scene.sound.mute); };
 addEventListener('keydown', e => { if (!scene) return; if (e.key === 'Escape') pause(scene.screen === 'play'); if (e.key.toLowerCase() === 'r' && scene.screen === 'play') startLevel(scene.index); });
 addEventListener('contextmenu', e => e.preventDefault());
-if (new URLSearchParams(location.search).has('test')) window.__g = { get s() { return scene; }, Progress, POWERS, open: openPage, start: startLevel, game };
+if (new URLSearchParams(location.search).has('test')) window.__g = { showResult, get s() { return scene; }, Progress, POWERS, open: openPage, start: startLevel, game };
 })();
