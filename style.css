@@ -196,6 +196,7 @@ section.block.alt{background:linear-gradient(180deg,var(--bg-2),var(--bg))}
 .pin i::after{content:"";position:absolute;inset:0;border-radius:50%;border:1px solid currentColor;color:var(--gold);animation:ping 2.6s var(--ease) infinite}
 .pin.soon i::after{color:var(--teal)}
 @keyframes ping{0%{transform:scale(1);opacity:.9}100%{transform:scale(3.4);opacity:0}}
+.globe-lights{pointer-events:none}
 .globe-hud{position:absolute;right:12px;bottom:12px;display:flex;flex-direction:column;gap:6px}
 .globe-hud button{display:flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border:1px solid rgba(255,255,255,.14);border-radius:10px;background:rgba(8,9,11,.72);color:var(--ink);cursor:pointer;transition:border-color .3s,color .3s}
 .map .globe-hud svg{width:20px;height:20px}
