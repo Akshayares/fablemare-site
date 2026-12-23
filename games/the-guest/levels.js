@@ -25,6 +25,7 @@ window.LEVELS = [
     name: 'The Wooden Stack',
     hint: 'Knock the tower into the pot.',
     beans: 5, par: 2, destruction: 0.5,
+    gift: { swift: 1 },
     dallah: { x: 513, y: 235 },
     out: true, far: 260,
     arc: { deg: 40, power: 0.76, at: [0.3, 0.42, 0.54] },

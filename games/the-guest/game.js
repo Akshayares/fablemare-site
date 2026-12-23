@@ -18,13 +18,18 @@ const BREAKABLE = ['crate', 'pot', 'lantern', 'jar', 'stone', 'gate', 'shelf']; 
 const FRAGILE = ['crate', 'pot', 'lantern', 'jar'];                               // an ordinary bean can break these
 const BURN = { crate: 1.3, beam: 1.3, gate: 1.6, shelf: 1.5, canopy: 1.6, jar: .4 };  // seconds from catching fire to falling apart
 const POWERS = {
-  fire: { name: 'Fire bean', price: 60, after: 1, text: 'Burns wood and ropes. The fire spreads, and oil jars explode.' },
-  bomb: { name: 'Bomb bean', price: 90, after: 2, text: 'Blows up on impact, or when you tap in the air. Breaks stone.' }
+  swift: { name: 'Swift bean', price: 30, after: 0, text: 'Flies fast and straight, and smashes through crates and pots.', tip: 'Swift bean: fast, straight and strong.' },
+  fire: { name: 'Fire bean', price: 60, after: 1, text: 'Burns wood and ropes. The fire spreads, and oil jars explode.', tip: 'Fire bean: aim at wood or oil.' },
+  bomb: { name: 'Bomb bean', price: 90, after: 2, text: 'Blows up on impact, or when you tap in the air. Breaks stone.', tip: 'Bomb bean: tap to blow it up.' }
 };
+/* how fast time runs while a bean is in the air: an easy flight you can follow. The swift bean keeps the full speed. */
+const FLIGHT = 0.6, FLIGHT_NEAR = 0.5, SWIFT = 1.3;
+/* width, height and vertical centre of each bean picture */
+const SKIN = { bean: [30, 34, .5], swift: [31, 38, .5], fire: [32, 46, .62], bomb: [32, 46, .62] };
 const TITLES = [[0, 'Water Carrier'], [3, 'Coffee Server'], [6, 'Keeper of the Fire'], [10, 'Master of the Dallah'], [17, 'Host of the Last Night'], [24, 'Equal of the Guest']];
 const RIVALS = [['The Guest', 34000], ['The Night Traveller', 28000], ['The Camel Herder', 22000], ['The Well Digger', 16000], ['The Old Neighbour', 11000], ['The Lamp Seller', 6500], ['The Pearl Diver', 2500]];
 /* the height each sprite is shown at, in world units */
-const SHOWN = { guest: 232, cup: 33, dallah: 116, pot: 54, crate: 70, crate2: 70, lantern: 95, bean: 34, beam: 18, sling: 147, hood: 232, drink: 232, fire: 48, bomb: 48, coin: 30, jar: 56, stone: 72, gate: 330, shelf: 42 };
+const SHOWN = { guest: 232, cup: 33, dallah: 116, pot: 54, crate: 70, crate2: 70, lantern: 95, bean: 34, beam: 18, sling: 147, hood: 232, drink: 232, fire: 48, bomb: 48, swift: 40, coin: 30, jar: 56, stone: 72, gate: 330, shelf: 42 };
 const CAT = { solid: 1, shard: 2 };
 const SOUNDS = { launch: .55, pull: .5, thud: .5, crack: .75, smash: .7, clang: .6, pour: .9, cup: .8, bell: .5, splat: .45, room: .45, breath: .28, boom: .8, puff: .6, fire: .5, bomb: .8, coin: .5 };
 
@@ -61,7 +66,7 @@ class Game extends Phaser.Scene {
     this.load.on('loaderror', f => console.error('Could not load', f.key));
     const tall = innerHeight > innerWidth;
     this.load.image('room', tall ? 'art/room-tall.webp' : 'art/room-wide.webp'); this.roomTall = tall;
-    for (const k of ['guest', 'cup', 'dallah', 'pot', 'crate', 'crate2', 'lantern', 'bean', 'beam', 'sling', 'hood', 'drink', 'fire', 'bomb', 'coin', 'jar', 'stone', 'gate', 'shelf', 'yard', 'desert']) this.load.image(k, `art/${k}.webp`);
+    for (const k of ['guest', 'cup', 'dallah', 'pot', 'crate', 'crate2', 'lantern', 'bean', 'beam', 'sling', 'hood', 'drink', 'fire', 'bomb', 'swift', 'coin', 'jar', 'stone', 'gate', 'shelf', 'yard', 'desert']) this.load.image(k, `art/${k}.webp`);
     for (const k in SOUNDS) this.load.audio(k, `sfx/${k}.mp3`);
   }
 
@@ -161,7 +166,7 @@ class Game extends Phaser.Scene {
     } else if (this.follow && !this.gesture) {
       const b = this.flying, near = F ? this.zoom0 * .86 : v.z; z = near;
       if (this.tipped) { x = F ? this.goal.x + 40 : this.pot.x; z = F ? this.zoom0 : v.z; y = F ? floorY(z) : this.cupTop - 60; }
-      else if (b && !b.hitAt && b.x < this.goal.x + 330) { const lead = F ? w / near * .12 : 0; x = Math.max(b.x + lead, this.home.x - (F ? 0 : 400)); y = F ? Math.min(floorY(z), b.y + h / z * .3) : Math.min(b.y, SLING.y); pace = 9; }
+      else if (b && !b.hitAt && b.x < this.goal.x + 330) { const bx = b.dx ?? b.x, by = b.dy ?? b.y, lead = F ? w / near * .12 : 0; x = Math.max(bx + lead, this.home.x - (F ? 0 : 400)); y = F ? Math.min(floorY(z), by + h / z * .3) : Math.min(by, SLING.y); pace = 9; }
       else if (this.clock - this.eventAt < 1.5 || this.burning.length) { x = F ? clamp(this.eventX, this.home.x, this.goal.x + 40) : v.x; y = F ? floorY(z) : v.y; pace = 4.5; }
       else { const R = F ? this.home : this.follow; x = R.x; y = R.y; z = R.z; pace = 3.6; if (Math.hypot(x - v.x, y - v.y) < 3 && Math.abs(z / v.z - 1) < .01) { this.look(x, y, z); this.follow = null; return; } }
     } else return;
@@ -183,7 +188,7 @@ class Game extends Phaser.Scene {
     if (this.things) { this.things.forEach(o => o.destroy()); this.matter.world.remove(this.matter.world.getAllConstraints()); this.matter.world.remove(this.matter.world.getAllBodies()); }
     this.tweens.killAll(); this.time.removeAllEvents();
     const L = this.level = LEVELS[index], F = this.far = L.far || 0; this.vmax = F ? 1.22 * Math.sqrt(GRAVITY * (540 + F)) : MAX_SPEED; if (this.view && !wide) this.layout(); this.index = index; this.things = []; this.solids = []; this.shards = []; this.drops = []; this.bean = null; this.trail = [];
-    Object.assign(this, { drag: null, beans: L.beans, used: 0, score: 0, broken: 0, breakable: [...L.objects, ...(L.way || [])].filter(o => BREAKABLE.includes(o.type)).length, over: false, tipped: false, filled: 0, poured: 0, pourWait: 0, idle: 0, slow: 1, slowFor: 0, acc: 0, ready: 0, clock: 0, light: 1, veil: 0, lastBreak: -9, chain: 0, power: null, coins: 0, eventAt: -9, eventX: 0, burning: [], ropes: [], coinList: [], pending: 0, gift: { fire: 0, bomb: 0, ...L.gift } });
+    Object.assign(this, { drag: null, beans: L.beans, used: 0, score: 0, broken: 0, breakable: [...L.objects, ...(L.way || [])].filter(o => BREAKABLE.includes(o.type)).length, over: false, tipped: false, filled: 0, poured: 0, pourWait: 0, idle: 0, slow: 1, slowFor: 0, acc: 0, ready: 0, clock: 0, light: 1, veil: 0, lastBreak: -9, chain: 0, power: null, coins: 0, eventAt: -9, eventX: 0, burning: [], twang: null, ropes: [], coinList: [], pending: 0, gift: { swift: 0, fire: 0, bomb: 0, ...L.gift } });
     const own = o => { this.things.push(o); return o; }, M = this.matter;
     own({ destroy() {} });
     M.add.rectangle(STAGE_W / 2, FLOOR + 60, 8000, 120, { isStatic: true, friction: .9, label: 'floor' });
@@ -215,7 +220,7 @@ class Game extends Phaser.Scene {
     /* slingshot */
     this.bandBack = own(this.add.graphics().setDepth(19)); own(this.add.image(SLING.x, FLOOR + 5, 'sling').setOrigin(.5, 1).setDisplaySize(94, 147).setDepth(20)); this.bandFront = own(this.add.graphics().setDepth(23));
     this.seat = own(this.add.image(SLING.x, SLING.y, 'bean').setDisplaySize(30, 34).setDepth(22));
-    this.dots = own(this.add.graphics().setDepth(18)); this.coach = own(this.add.graphics().setDepth(40));
+    this.beanSkin = own(this.add.image(0, 0, 'bean').setDepth(24).setVisible(false)); this.dots = own(this.add.graphics().setDepth(18)); this.coach = own(this.add.graphics().setDepth(40));
     this.fx = own(this.add.particles(0, 0, 'dot', { speed: { min: 60, max: 260 }, angle: { min: 200, max: 340 }, gravityY: 700, lifespan: 600, scale: { start: .3, end: 0 }, tint: 0x9a5a28, emitting: false }).setDepth(30));
     this.dust = own(this.add.particles(0, 0, 'puff', { speed: { min: 10, max: 70 }, lifespan: 700, scale: { start: .5, end: 1.3 }, alpha: { start: .4, end: 0 }, tint: 0xb08a62, emitting: false }).setDepth(29));
     this.sparks = own(this.add.particles(0, 0, 'dot', { speed: { min: 40, max: 230 }, lifespan: 700, gravityY: 260, scale: { start: .28, end: 0 }, tint: 0xffc562, blendMode: 'ADD', emitting: false }).setDepth(41));
@@ -257,7 +262,7 @@ class Game extends Phaser.Scene {
   get canShoot() { return this.screen === 'play' && !this.over && !this.tipped && this.beans > 0; }
   get flying() { const b = this.bean; return b && b.body && !b.spent && b.age < 5 ? b : null; }
   has(k) { return this.gift[k] + Progress.owned(k); }
-  choose(k) { if (!this.canShoot) return; if (this.power === k) this.power = null; else if (this.has(k)) { this.power = k; hint(k === 'fire' ? 'Fire bean: aim at wood or oil.' : 'Bomb bean: tap to blow it up.', 3); } else if (Progress.unlocked(k)) { if (Progress.coins >= POWERS[k].price) { Progress.buy(k); this.power = k; this.play('coin'); } else hint(`You need ${POWERS[k].price} coins.`, 2.5); } hud(this); }
+  choose(k) { if (!this.canShoot) return; if (this.power === k) this.power = null; else if (this.has(k)) { this.power = k; hint(POWERS[k].tip, 3); } else if (Progress.unlocked(k)) { if (Progress.coins >= POWERS[k].price) { Progress.buy(k); this.power = k; this.play('coin'); } else hint(`You need ${POWERS[k].price} coins.`, 2.5); } hud(this); }
   grab(p) { const f = this.flying; if (f && f.power === 'bomb') { this.detonate(f); return; }
     if (this.drag || this.screen !== 'play') return; const at = this.worldAt(p.x, p.y), reach = Math.max(95, 62 * DPR() / this.view.z);
     if (this.fingers.size || !this.canShoot || at.x > SLING.x + reach || at.y < SLING.y - reach || at.y > FLOOR + 90) { if (this.fingers.size < 2) { this.fingers.set(p.id, { x: p.x, y: p.y, x0: p.x, y0: p.y }); this.startGesture(); } return; }
@@ -265,16 +270,16 @@ class Game extends Phaser.Scene {
   pull(p) { const f = this.fingers.get(p.id); if (f) { if (this.screen !== 'play') { this.fingers.clear(); this.gesture = null; return; } if (Math.hypot(p.x - f.x0, p.y - f.y0) > 8 * DPR()) f.moved = true; f.x = p.x; f.y = p.y; this.moveGesture(); return; } const d = this.drag; if (!d || p.id !== d.id) return; d.x = p.x; d.y = p.y; if (!d.sounded && this.aim().power > .25) { d.sounded = true; this.play('pull'); } }
   aim() {
     const d = this.drag; if (!d) return { power: 0 }; const dx = d.x0 - d.x, dy = d.y0 - d.y, len = Math.hypot(dx, dy), full = this.fullPull(), power = clamp(len / full, 0, 1);
-    const ux = len ? dx / len : 1, uy = len ? dy / len : 0, v = MIN_SPEED + power * (this.vmax - MIN_SPEED); return { power, ux, uy, vx: ux * v, vy: uy * v, x: SLING.x - ux * power * 92, y: SLING.y - uy * power * 92 };
+    const ux = len ? dx / len : 1, uy = len ? dy / len : 0, v = (MIN_SPEED + power * (this.vmax - MIN_SPEED)) * (this.power === 'swift' ? SWIFT : 1); return { power, ux, uy, vx: ux * v, vy: uy * v, x: SLING.x - ux * power * 92, y: SLING.y - uy * power * 92 };
   }
   release(p) { const f = this.fingers.get(p.id); if (f) { this.fingers.delete(p.id); this.startGesture(); if (this.far && !this.fingers.size && !f.moved) this.follow = { ...this.home }; return; } const d = this.drag; if (!d || p.id !== d.id) return; const a = this.aim(); this.drag = null; if (a.power > .1 && this.canShoot) this.launch(a.vx, a.vy); }
   launch(vx, vy) {
     const kind = this.power; if (kind) { if (this.gift[kind]) this.gift[kind]--; else Progress.addItem(kind, -1); this.power = null; }
-    if (this.bean) this.retire(this.bean); const b = this.bean = this.matter.add.image(SLING.x, SLING.y, kind || 'bean'); b.power = kind; b.setDisplaySize(...(kind ? [32, 46] : [30, 34])); b.setCircle(BEAN_R, { density: .0042, friction: .5, frictionAir: 0, restitution: .25, label: 'bean' }); b.setCollisionCategory(CAT.solid); b.setCollidesWith(CAT.solid); if (kind) b.setOrigin(.5, .62); b.setDepth(24); b.kind = 'bean'; b.age = 0; b.setVelocity(vx, vy); b.setAngularVelocity(.12); this.things.push(b);
-    if (this.far || this.view.z > this.zoom0 * 1.03) this.follow = { x: this.view.x, y: this.view.y, z: this.view.z }; this.beans--; this.used++; this.ready = .45; this.idle = 0; this.trail = []; this.trailOn = true; this.chain = 0; if (kind) this.play('fire', .5); this.play('launch'); buzz(12); hud(this); hint('');
+    if (this.bean) this.retire(this.bean); const b = this.bean = this.matter.add.image(SLING.x, SLING.y, kind || 'bean'); b.power = kind; b.setDisplaySize(...SKIN[kind || 'bean'].slice(0, 2)); b.setCircle(BEAN_R, { density: .0042, friction: .5, frictionAir: 0, restitution: .25, label: 'bean' }); b.setCollisionCategory(CAT.solid); b.setCollidesWith(CAT.solid); b.setOrigin(.5, SKIN[kind || 'bean'][2]); b.setDepth(24); b.kind = 'bean'; b.age = 0; b.setVelocity(vx, vy); b.setAngularVelocity(.12); this.things.push(b);
+    if (this.far || this.view.z > this.zoom0 * 1.03) this.follow = { x: this.view.x, y: this.view.y, z: this.view.z }; { const n = Math.hypot(vx, vy); this.twang = { t: 0, x: vx / n, y: vy / n }; } this.beans--; this.used++; this.ready = .45; this.idle = 0; this.trail = []; this.trailOn = true; this.chain = 0; if (kind === 'fire' || kind === 'bomb') this.play('fire', .5); this.play('launch'); buzz(12); hud(this); hint('');
   }
-  retire(b) { this.time.delayedCall(2200, () => this.fade(b)); }
-  fade(b) { if (this.bean === b) this.bean = null; if (!b.body || !b.active) return; b.setCollidesWith(0); b.setSensor(true); this.tweens.add({ targets: b, alpha: 0, duration: 250, onComplete: () => b.destroy() }); }
+  retire(b) { if (!b.spent) b.setVisible(true); this.time.delayedCall(2200, () => this.fade(b)); }
+  fade(b) { if (this.bean === b) this.bean = null; if (!b.body || !b.active) return; if (!b.spent) b.setVisible(true); b.setCollidesWith(0); b.setSensor(true); this.tweens.add({ targets: b, alpha: 0, duration: 250, onComplete: () => b.destroy() }); }
 
   /* ---------- collisions ---------- */
   hit(A, B) {
@@ -285,10 +290,10 @@ class Game extends Phaser.Scene {
       if (me.label === 'dallah' && !other.isStatic) this.knockPot(other, speed);
       const g = me.gameObject; if (!g || g.dead || !FRAGILE.includes(g.kind)) continue;
       const byBean = other.label === 'bean'; if (byBean && other.gameObject && other.gameObject.power === 'fire' && BURN[g.kind]) { (this.after = this.after || []).push(() => this.ignite(g)); continue; }
-      const force = speed * (byBean ? 1.5 : other.isStatic ? .85 : 1), limit = g.kind === 'crate' ? 6.2 : 4.6; if (force < limit || this.clock < .4) continue;
+      const force = speed * (byBean ? (other.gameObject && other.gameObject.power === 'swift' ? 3 : 1.5) : other.isStatic ? .85 : 1), limit = g.kind === 'crate' ? 6.2 : 4.6; if (force < limit || this.clock < .4) continue;
       g.hp -= force > limit * 1.75 ? 2 : 1; const vel = byBean ? { ...other.velocity } : null, bean = other.gameObject;
       /* change bodies only after the physics step has finished */
-      (this.after = this.after || []).push(() => { if (g.dead) return; if (g.hp > 0) { g.setTexture('crate2'); g.setDisplaySize(g.displayWidth, g.displayHeight); this.play('thud'); return; } this.smash(g, byBean); if (vel && bean && bean.body) bean.setVelocity(vel.x * .85, vel.y * .85); });
+      (this.after = this.after || []).push(() => { if (g.dead) return; if (g.hp > 0) { g.setTexture('crate2'); g.setDisplaySize(g.displayWidth, g.displayHeight); this.play('thud'); return; } this.smash(g, byBean); if (vel && bean && bean.body) { const keep = bean.power === 'swift' ? .97 : .85; bean.setVelocity(vel.x * keep, vel.y * keep); }; });
     }
     if (speed > 2.4 && this.clock - (this.lastThud || 0) > .07) { this.lastThud = this.clock; const wood = [A, B].some(b => /crate|beam|plinth|gate|shelf|canopy|stone/.test(b.label)); if (wood) this.play('thud', clamp(speed / 9, .2, 1)); else if ([A, B].some(b => b.label === 'dallah')) this.play('clang', clamp(speed / 9, .3, 1)); }
   }
@@ -400,11 +405,11 @@ class Game extends Phaser.Scene {
   /* ---------- clock ---------- */
   update(time, ms) { if (this.screen === 'pause' || window.__hold) return; this.tick(Math.min(ms, 50)); }
   tick(ms) {
-    const dt = ms / 1000; if (this.slowFor > 0) this.slowFor -= dt; this.slow = lerp(this.slow, this.slowFor > 0 ? .38 : 1, 1 - Math.exp(-dt * 14)); this.acc += ms * this.slow;
+    const dt = ms / 1000; if (this.slowFor > 0) this.slowFor -= dt; this.slow = lerp(this.slow, this.slowFor > 0 ? .38 : this.flying && !this.flying.hitAt && this.flying.power !== 'swift' ? (this.far ? FLIGHT : FLIGHT_NEAR) : 1, 1 - Math.exp(-dt * 14)); this.acc += ms * this.slow;
     let n = 0; while (this.acc >= STEP && n++ < 5) { this.acc -= STEP; this.fixed(STEP / 1000); } if (n >= 5) this.acc = 0; this.paint(dt);
   }
   fixed(dt) {
-    this.clock += dt; this.matter.world.step(STEP); if (this.after) { const q = this.after; this.after = null; q.forEach(f => f()); } this.stepFire(dt); this.stepCoins(); this.stepPot(dt); this.stepCoffee(dt);
+    if (this.bean && this.bean.body) { const o = this.bean; o.px = o.x; o.py = o.y; o.pr = o.rotation; } this.clock += dt; this.matter.world.step(STEP); if (this.after) { const q = this.after; this.after = null; q.forEach(f => f()); } this.stepFire(dt); this.stepCoins(); this.stepPot(dt); this.stepCoffee(dt);
     if (this.ready > 0) this.ready -= dt;
     for (const s of this.shards) if (s.body && s.body.collisionFilter.mask === 0 && s.body.velocity.y > 0 && s.y > FLOOR - 26) s.body.collisionFilter.mask = CAT.solid;
     this.shards = this.shards.filter(s => s.body); this.solids = this.solids.filter(s => { if (s.dead) return false; if (s.x < -400 || s.x > 1200 + this.far) { for (const r of this.ropes) if (r.g === s) this.cut(r); s.dead = true; s.destroy(); return false; } return true; });
@@ -414,6 +419,9 @@ class Game extends Phaser.Scene {
   }
 
   paint(dt) {
+    /* time runs slower than the screen while a bean flies, so its picture is drawn between two physics steps */
+    const bb = this.bean, sk = this.beanSkin, live = bb && bb.body && !bb.spent; sk.setVisible(!!live);
+    if (live) { const q = bb.px === undefined ? 1 : clamp(this.acc / STEP, 0, 1); bb.setVisible(false); if (sk.texture.key !== bb.texture.key) sk.setTexture(bb.texture.key); sk.setDisplaySize(bb.displayWidth, bb.displayHeight).setOrigin(.5, bb.originY).setAlpha(bb.alpha); bb.dx = lerp(bb.px === undefined ? bb.x : bb.px, bb.x, q); bb.dy = lerp(bb.py === undefined ? bb.y : bb.py, bb.y, q); let turn = bb.rotation - (bb.pr === undefined ? bb.rotation : bb.pr); turn = Math.atan2(Math.sin(turn), Math.cos(turn)); sk.setPosition(bb.dx, bb.dy).setRotation(bb.rotation - turn * (1 - q)); }
     this.stepCamera(dt);
     const t = this.time.now / 1000, a = this.drag ? this.aim() : null, flick = 1 + .05 * Math.sin(t * 9) + .035 * Math.sin(t * 14.3);
     /* the light sinks a little with every bean used */
@@ -428,15 +436,16 @@ class Game extends Phaser.Scene {
     this.flameWait = (this.flameWait || 0) - dt * this.slow; if (this.flameWait <= 0) { this.flameWait = .03; const F = Phaser.Math.FloatBetween;
       for (const g of this.burning) { const c = Math.cos(g.rotation), sn = Math.sin(g.rotation), n = Math.min(4, 1 + Math.round(g.w * g.h / 5000)); for (let i = 0; i < n; i++) { const lx = F(-.5, .5) * g.w, ly = F(-.5, .4) * g.h; this.flames.emitParticleAt(g.x + lx * c - ly * sn, g.y + lx * sn + ly * c, 1); } if (Math.random() < .25) this.smoke.emitParticleAt(g.x, g.y - g.h / 2, 1); }
       for (const r of this.ropes) if (r.burn !== undefined) { const e = this.ropeEnd(r), k = F(.5, 1); this.flames.emitParticleAt(lerp(r.x, e.x, k), lerp(r.y, e.y, k), 1); }
-      if (fb && !fb.hitAt && (fb.power || this.far)) this.trailSmoke.emitParticleAt(fb.x, fb.y, 1);
-      if (fb && fb.power === 'fire' && fb.age < 2.5) this.flames.emitParticleAt(fb.x, fb.y - 4, 1); if (fb && fb.power === 'bomb') this.sparks.emitParticleAt(fb.x, fb.y - 14, 1); }
+      if (fb && !fb.hitAt && (fb.power || this.far)) this.trailSmoke.emitParticleAt(fb.dx ?? fb.x, fb.dy ?? fb.y, 1);
+      if (fb && fb.power === 'fire' && fb.age < 2.5) this.flames.emitParticleAt(fb.dx ?? fb.x, fb.dy ?? fb.y - 4, 1); if (fb && fb.power === 'bomb') this.sparks.emitParticleAt(fb.dx ?? fb.x, fb.dy ?? fb.y - 14, 1); }
     const ra = this.ropeArt; ra.clear(); for (const r of this.ropes) { if (!r.g.active) continue; const e = this.ropeEnd(r); 
       /* long ropes disappear into the dark above */
       const col = r.burn !== undefined ? 0x4a2a16 : 0xa87a42, low = r.con ? r.y : Math.max(r.y, -560); ra.lineStyle(7, 0x120a06).lineBetween(r.x, low, e.x, e.y); ra.lineStyle(3.6, col).lineBetween(r.x, low, e.x, e.y); if (r.y < low) for (let i = 0; i < 16; i++) { const y = low - i * 16; ra.lineStyle(7, 0x120a06, 1 - i / 16).lineBetween(r.x, y, r.x, y - 16); ra.lineStyle(3.6, col, 1 - i / 16).lineBetween(r.x, y, r.x, y - 16); }
       if (r.con) { ra.fillStyle(0x120a06).fillCircle(r.x, r.y, 7); ra.fillStyle(0x6a5a4a).fillCircle(r.x, r.y, 4); } }
     /* slingshot */
-    const seat = this.seat, skin = this.power || 'bean'; if (seat.texture.key !== skin) { seat.setTexture(skin).setDisplaySize(...(this.power ? [32, 46] : [30, 34])).setOrigin(.5, this.power ? .62 : .5); } const loaded = this.beans > 0 && (this.ready <= 0 || a) && !this.tipped && !this.over; seat.setVisible(loaded); if (a && a.power) { seat.setPosition(a.x, a.y).setRotation(Math.atan2(a.uy, a.ux)); } else { seat.x = lerp(seat.x, SLING.x, .4); seat.y = lerp(seat.y, SLING.y, .4); seat.rotation *= .8; }
-    const L = { x: SLING.x - 30, y: -132 }, R = { x: SLING.x + 30, y: -132 }, B = loaded ? { x: seat.x, y: seat.y } : { x: SLING.x, y: SLING.y + 8 }; for (const [g, f] of [[this.bandBack, R], [this.bandFront, L]]) { g.clear(); g.lineStyle(9, 0x120a06).lineBetween(f.x, f.y, B.x, B.y); g.lineStyle(5, 0x8a4a26).lineBetween(f.x, f.y, B.x, B.y); }
+    const seat = this.seat, skin = this.power || 'bean'; if (seat.texture.key !== skin) { seat.setTexture(skin).setDisplaySize(...SKIN[skin].slice(0, 2)).setOrigin(.5, SKIN[skin][2]); } const loaded = this.beans > 0 && (this.ready <= 0 || a) && !this.tipped && !this.over; seat.setVisible(loaded); if (a && a.power) { seat.setPosition(a.x, a.y).setRotation(Math.atan2(a.uy, a.ux)); } else { seat.x = lerp(seat.x, SLING.x, .4); seat.y = lerp(seat.y, SLING.y, .4); seat.rotation *= .8; }
+    const L = { x: SLING.x - 30, y: -132 }, R = { x: SLING.x + 30, y: -132 }, B = loaded ? { x: seat.x, y: seat.y } : { x: SLING.x, y: SLING.y + 8 }; const tw = this.twang; if (tw) { tw.t += dt; const k = 34 * Math.exp(-6.5 * tw.t) * Math.cos(34 * tw.t); if (!loaded) { B.x += tw.x * k; B.y += tw.y * k; } if (tw.t > .7) this.twang = null; }
+    for (const [g, f] of [[this.bandBack, R], [this.bandFront, L]]) { g.clear(); g.lineStyle(9, 0x120a06).lineBetween(f.x, f.y, B.x, B.y); g.lineStyle(5, 0x8a4a26).lineBetween(f.x, f.y, B.x, B.y); }
     /* aiming dots: the exact path of the bean */
     const d = this.dots; d.clear(); if (a && a.power > .1) { let x = SLING.x, y = SLING.y, vy = a.vy; for (let i = 1; i < 190; i++) { vy += GRAVITY; x += a.vx; y += vy; if (y > FLOOR - 6 || x > 800 + this.far) break; if (i % 3 === 0) { const q = this.zoom0 / this.view.z, m = Math.max(.45, 1 - i * .0055) * q; d.fillStyle(0x120a06, .7).fillCircle(x, y, 6 * m); d.fillStyle(0xffe2a0, Math.max(.3, 1 - i * .006)).fillCircle(x, y, 4.4 * m); } } }
     else if (this.beans && !this.tipped) for (const [x, y] of this.trail) d.fillStyle(0xf0dcb0, .3).fillCircle(x, y, 3);
