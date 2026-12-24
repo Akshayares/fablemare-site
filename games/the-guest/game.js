@@ -521,6 +521,7 @@ const Pages = {
     const me = Progress.total(), n = Progress.stars(), rows = [...RIVALS.map(([name, pts]) => ({ name, pts })), { name: 'You', pts: me, me: true }].sort((a, b) => b.pts - a.pts || (a.me ? 1 : -1)), next = TITLES.find(t => t[0] > n);
     $('rankTitle').textContent = Progress.title(); $('rankNext').textContent = next ? `${next[0] - n} more ${next[0] - n > 1 ? 'stars' : 'star'} to become ${next[1]}.` : 'You hold the highest title.';
     $('rankList').innerHTML = rows.map((r, i) => `<li class="${r.me ? 'me' : ''}"><span>${i + 1}</span><b>${r.name}</b><em>${nice(r.pts)}</em></li>`).join('');
+    $('shareRank').hidden = !me; $('shareRank').onclick = () => Card.open({ score: me, stars: 0, line: `Total score, ${n} of ${LEVELS.length * 3} stars`, title: Progress.title(), say: `I am ${Progress.title()} in The Guest: The Last Pour, with ${nice(me)} points. Can you beat me?` }, $('shareRank'));
   }
 };
 function openPage(id) { if (Pages[id]) Pages[id](); scene.screen = id; showScreen(id); }
@@ -538,6 +539,7 @@ function showResult(s, won, stars, best, before) {
   $('rNews').hidden = !news.length; $('rNews').innerHTML = news.map(t => `<span>${t}</span>`).join('');
   $('rGoals').hidden = !won; $('rGoals').innerHTML = [[true, 'Coffee in the cup'], [few, `${L.par} beans or fewer (you used ${s.used})`], [few && share >= L.destruction * 100, `And break ${Math.round(L.destruction * 100)}% of the objects (you broke ${share}%)`]].map(([ok, t]) => `<li class="${ok ? 'ok' : ''}">${t}</li>`).join('');
   const more = won && s.index + 1 < LEVELS.length; $('next').hidden = !more; $('retry').textContent = won ? 'Play again' : 'Try again'; $('retry').classList.toggle('main', !more);
+  $('shareScore').hidden = !won; $('shareScore').onclick = () => Card.open({ score: s.score, stars, line: `${best ? 'My best on level' : 'Level'} ${s.index + 1}: ${L.name}`, title: Progress.title(), say: `I scored ${nice(s.score)} on level ${s.index + 1} of The Guest: The Last Pour. Can you beat me?` }, $('shareScore'));
 }
 function pause(on) { if (on && scene.screen !== 'play') return; if (!on && scene.screen !== 'pause') return; scene.screen = on ? 'pause' : 'play'; scene.drag = null; scene.time.paused = on; on ? scene.tweens.pauseAll() : scene.tweens.resumeAll(); showScreen(on ? 'paused' : null); if (on) scene.sound.pauseAll(); else scene.sound.resumeAll(); }
 
@@ -559,7 +561,7 @@ for (const k in POWERS) $('use-' + k).onclick = () => scene.choose(k);
 $('pauseBtn').onclick = () => pause(true); $('resume').onclick = () => pause(false);
 for (const b of document.querySelectorAll('.toMenu')) b.onclick = toMenu;
 for (const b of document.querySelectorAll('.mute')) b.onclick = () => { const m = !Progress.muted; Progress.muted = m; scene.sound.mute = m; drawMute(m); }; /* the sound manager itself answers late, so never read the state back from it */
-addEventListener('keydown', e => { if (!scene) return; if (e.key === 'Escape') pause(scene.screen === 'play'); if (e.key.toLowerCase() === 'r' && scene.screen === 'play') startLevel(scene.index); });
-addEventListener('contextmenu', e => e.preventDefault());
+addEventListener('keydown', e => { if (!scene) return; if (Card.shown) { if (e.key === 'Escape') Card.close(); return; } if (e.key === 'Escape') pause(scene.screen === 'play'); if (e.key.toLowerCase() === 'r' && scene.screen === 'play') startLevel(scene.index); });
+addEventListener('contextmenu', e => { if (e.target.id !== 'shareImg') e.preventDefault(); }); /* press and hold saves the share card */
 if (new URLSearchParams(location.search).has('test')) window.__g = { showResult, get s() { return scene; }, Progress, POWERS, open: openPage, start: startLevel, game };
 })();

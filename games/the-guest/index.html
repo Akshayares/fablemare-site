@@ -80,6 +80,8 @@ h2{font-size:clamp(2.2rem,10vw,3.2rem)}
 .goals .ok{color:var(--ink)}
 .goals .ok::before{background:#ffc75c;border-color:#ffc75c}
 .row{display:flex;gap:12px;max-width:320px;margin:0 auto}.row .btn{flex:1;width:auto}
+.row .btn.main{margin-top:14px}a.btn{text-decoration:none;display:grid;place-items:center;font-size:1.1rem}
+#share{z-index:3;background:#060709}#share .pic{width:min(100%,49.6vh);aspect-ratio:4/5;margin:0 auto;background:rgba(201,164,92,.07)}#share img{display:block;width:100%;height:100%;object-fit:contain;-webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto}#share .note{min-height:1.45em;margin-top:8px;overflow-wrap:anywhere}#share .btn.main{margin-top:6px}
 .standing{min-height:1.5em}.standing b{display:block;color:var(--gold);font-size:1.35rem}
 .page{background:rgba(6,7,9,.9)}
 .list{list-style:none;margin:18px 0 0;padding:0;text-align:left}
@@ -124,7 +126,8 @@ h2{font-size:clamp(2.2rem,10vw,3.2rem)}
   .row{display:inline-flex;max-width:none;gap:0}.lost .loom{height:100vh;left:26%}.lost .in{margin:auto 3% auto auto;max-width:46%}
   #menu p:not(.standing){display:none}.ranks{columns:2;column-gap:18px}.ranks li{padding:6px 12px;break-inside:avoid}.shop li{padding:8px 0}.shop li>img{height:58px}#result .stars{margin-top:2px;height:58px}.perfect#result .stars{height:128px}#result:not(.lost) .in{max-width:780px;columns:2;column-gap:40px}#result .best{break-after:column}#result .goals{margin-top:12px}#result .goals li{padding:4px 0 4px 30px}#result .btn{margin-top:7px;min-height:44px}
   .list{margin-top:8px}.levels{columns:2;column-gap:12px}.levels li{break-inside:avoid}.levels button{min-height:54px;padding:5px 12px}.page .in{max-width:760px}
-  .screen{padding-top:12px;padding-bottom:12px}
+  .screen{padding-top:12px;padding-bottom:12px}.row .btn.main{margin-top:12px}#result .row .btn.main{margin-top:7px}a.btn{display:inline-grid}
+  #share .in{max-width:680px;display:flex;align-items:center;gap:28px}#share .pic{width:calc(80vh - 24px);flex:none;margin:0}#share .acts{flex:1}
   h1{font-size:2.6rem}h2{font-size:2rem}.screen p{margin-top:6px;font-size:1rem}
   .btn{display:inline-block;width:auto;min-width:150px;padding:0 20px;margin:12px 5px 0;min-height:46px}.btn.main{margin-top:12px}
   .stars{margin-top:8px}.stars i{width:40px;height:38px}.big{font-size:2rem;margin-top:8px}.goals{margin-top:8px}.goals li{padding:4px 0 4px 30px}.goals li::before{top:10px}
@@ -147,20 +150,24 @@ h2{font-size:clamp(2.2rem,10vw,3.2rem)}
   </div></section>
   <section class="screen page" id="levels"><div class="in"><h2>Levels</h2><ul class="list levels" id="levelList"></ul><button class="btn toMenu">Back</button></div></section>
   <section class="screen page" id="shop"><div class="in"><h2>Shop</h2><p class="wallet" id="shopCoins"></p><ul class="list shop" id="shopList"></ul><p class="note">Earn coins by hitting them with a bean, breaking things and winning stars.</p><button class="btn main" data-page="levels">Levels</button><button class="btn toMenu">Back</button></div></section>
-  <section class="screen page" id="ranks"><div class="in"><h2 id="rankTitle"></h2><p id="rankNext"></p><ol class="list ranks" id="rankList"></ol><p class="note">You are ranked by your best scores against characters from the story. Your scores are saved on this device.</p><button class="btn toMenu">Back</button></div></section>
+  <section class="screen page" id="ranks"><div class="in"><h2 id="rankTitle"></h2><p id="rankNext"></p><ol class="list ranks" id="rankList"></ol><p class="note">You are ranked by your best scores against characters from the story. Your scores are saved on this device.</p><button class="btn main" id="shareRank">Share my rank</button><button class="btn toMenu">Back</button></div></section>
   <section class="screen" id="paused"><div class="in"><h2>Paused</h2>
     <button class="btn main" id="resume">Continue</button><button class="btn" id="restart">Restart level</button><button class="btn mute">Sound on</button><button class="btn toMenu">Main menu</button>
   </div></section>
   <section class="screen" id="result"><img class="loom" src="art/loom.webp" alt=""><canvas id="starCanvas" aria-hidden="true"></canvas><div class="in"><h2 id="rTitle"></h2><p id="rText"></p>
     <div class="stars" id="rStars" role="img"></div><b class="big" id="rScore"></b><div class="best" id="rBest"></div><p class="news" id="rNews" hidden></p><ul class="goals" id="rGoals"></ul>
-    <button class="btn main" id="next">Next level</button><button class="btn main" id="retry">Play again</button><div class="row"><button class="btn" data-page="shop">Shop</button><button class="btn" data-page="levels">Levels</button></div>
+    <button class="btn main" id="next">Next level</button><div class="row"><button class="btn main" id="retry">Play again</button><button class="btn" id="shareScore">Share score</button></div><div class="row"><button class="btn" data-page="shop">Shop</button><button class="btn" data-page="levels">Levels</button></div>
   </div></section>
+  <section class="screen page" id="share" role="dialog" aria-modal="true" aria-label="Share your score"><div class="in"><div class="pic"><img id="shareImg" alt="" hidden></div><div class="acts"><p class="note" id="shareNote" role="status"></p>
+    <button class="btn main" id="shareSend">Share</button><div class="row"><a class="btn" id="shareSave" download="the-last-pour.jpg">Save picture</a><button class="btn" id="shareCopy">Copy link</button></div><button class="btn" id="shareClose">Close</button>
+  </div></div></section>
   <div class="load on" id="load">Preparing the majlis<span></span></div>
 </div>
 <script src="phaser.min.js"></script>
 <script src="levels.js?v=1"></script>
 <script src="music.js?v=1"></script>
-<script src="stars.js?v=1"></script>
-<script src="game.js?v=2"></script>
+<script src="stars.js?v=2"></script>
+<script src="card.js?v=1"></script>
+<script src="game.js?v=3"></script>
 </body>
 </html>
