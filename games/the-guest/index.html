@@ -50,6 +50,11 @@ button:focus-visible,a:focus-visible{outline:2px solid #ffd98a;outline-offset:3p
 .quiet~.power{opacity:0!important;pointer-events:none}
 .hint{position:absolute;left:24px;right:24px;top:calc(98px + var(--t));margin:0;text-align:center;font-size:clamp(1.5rem,6.4vw,2.1rem);font-weight:700;line-height:1.15;text-shadow:0 0 22px #000,0 2px 6px #000;opacity:0;transition:opacity .5s;text-wrap:balance}
 .hint.on{opacity:1}
+.turn{display:none;position:absolute;left:50%;top:calc(196px + var(--t));width:max-content;max-width:calc(100% - 32px);transform:translate(-50%,-10px);margin:0;padding:10px 18px 10px 12px;align-items:center;gap:12px;background:rgba(7,8,10,.86);border:1px solid rgba(201,164,92,.6);font-size:clamp(.95rem,4.6vw,1.1rem);line-height:1.25;opacity:0;transition:opacity .5s,transform .5s}
+.turn svg{width:34px;height:34px;flex:none;fill:none;stroke:var(--gold);stroke-width:1.7;stroke-linecap:round}
+.turn.on{opacity:1;transform:translate(-50%,0)}.turn.on svg{animation:turn 2.2s cubic-bezier(.6,0,.2,1) .6s 2 both}
+@keyframes turn{0%,15%{transform:none}55%,100%{transform:rotate(-90deg)}}
+@media(orientation:portrait) and (pointer:coarse){.turn{display:flex}}
 .pop{position:absolute;transform:translate(-50%,-50%);font-weight:700;font-size:1.25rem;color:#ffe2a6;text-shadow:0 0 10px #000,0 1px 4px #000;white-space:nowrap;animation:pop 1s ease-out forwards}
 .pop.big{font-size:1.7rem;color:#fff0c4}
 @keyframes pop{0%{opacity:0;margin-top:12px;scale:.7}15%{opacity:1;scale:1.08}30%{scale:1}70%{opacity:1}100%{opacity:0;margin-top:-44px}}
@@ -81,7 +86,7 @@ h2{font-size:clamp(2.2rem,10vw,3.2rem)}
 .goals .ok::before{background:#ffc75c;border-color:#ffc75c}
 .row{display:flex;gap:12px;max-width:320px;margin:0 auto}.row .btn{flex:1;width:auto}
 .row .btn.main{margin-top:14px}a.btn{text-decoration:none;display:grid;place-items:center;font-size:1.1rem}
-#share{z-index:3;background:#060709}#share .pic{width:min(100%,44vh);aspect-ratio:4/5;margin:0 auto;background:rgba(201,164,92,.07)}#share img{display:block;width:100%;height:100%;object-fit:contain;-webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto}#share .who{display:block;max-width:320px;margin:14px auto 0;text-align:left;color:var(--muted);font-size:1rem}#share input{display:block;width:100%;min-height:48px;margin-top:4px;padding:0 14px;font:inherit;font-size:1.15rem;color:var(--ink);background:#101113;border:1px solid rgba(201,164,92,.6);border-radius:0;user-select:text;-webkit-user-select:text}#share input::placeholder{color:#a39983}#share input:focus{outline:2px solid #ffd98a;outline-offset:1px}#share .note{min-height:1.45em;margin-top:8px;overflow-wrap:anywhere}#share .btn.main{margin-top:6px}
+#share{z-index:3;background:#060709}#share .pic{width:min(100%,44vh);aspect-ratio:4/5;margin:0 auto;background:rgba(201,164,92,.07)}#share img{display:block;width:100%;height:100%;object-fit:contain;-webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto}#share .who{display:block;max-width:320px;margin:14px auto 0;text-align:left;color:var(--muted);font-size:1rem}#share .who input{margin-top:4px}:is(#share,#ranks) input{display:block;width:100%;min-width:0;min-height:48px;padding:0 14px;font:inherit;font-size:1.15rem;color:var(--ink);background:#101113;border:1px solid rgba(201,164,92,.6);border-radius:0;user-select:text;-webkit-user-select:text}:is(#share,#ranks) input::placeholder{color:#a39983}:is(#share,#ranks) input:focus{outline:2px solid #ffd98a;outline-offset:1px}#share .note{min-height:1.45em;margin-top:8px;overflow-wrap:anywhere}#share .btn.main{margin-top:6px}
 .standing{min-height:1.5em}.standing b{display:block;color:var(--gold);font-size:1.35rem}
 .page{background:rgba(6,7,9,.9)}
 .list{list-style:none;margin:18px 0 0;padding:0;text-align:left}
@@ -101,6 +106,8 @@ h2{font-size:clamp(2.2rem,10vw,3.2rem)}
 .ranks li{display:flex;align-items:baseline;gap:14px;padding:9px 12px;border-top:1px solid rgba(201,164,92,.2);font-size:1.12rem}
 .ranks span{width:1.2em;color:var(--muted)}.ranks b{flex:1;font-weight:400}.ranks em{font-style:normal;font-variant-numeric:tabular-nums}
 .ranks .me{background:var(--gold);color:#14100a}.ranks .me b{font-weight:700}.ranks .me span{color:inherit}
+.ranks .gap{justify-content:center;color:var(--muted);padding:2px}.ranks b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ranks .story b{font-style:italic;color:var(--muted);white-space:normal}
+#joinBox{max-width:320px;margin:16px auto 0;text-align:left}#joinBox label{font-size:1.15rem;font-weight:700}#joinBox small{display:block;margin-top:6px;font-size:1rem;color:var(--muted)}#joinBox small:empty{display:none}#joinNote{color:#ffd98a!important}.pair{display:flex;gap:10px;margin-top:6px}.pair .btn{width:auto;margin:0;padding:0 20px;min-height:48px}.link{border:0;background:none;padding:8px 4px;color:var(--gold);text-decoration:underline;text-underline-offset:3px}
 .note{font-size:1rem!important;color:var(--muted)!important}
 .got-coins{color:var(--ink);margin-left:10px;white-space:nowrap}
 .news span{display:block;padding:9px 12px;border:1px solid var(--gold);color:#ffe2a6;font-weight:700}.news span+span{margin-top:6px}
@@ -132,7 +139,7 @@ h2{font-size:clamp(2.2rem,10vw,3.2rem)}
   .btn{display:inline-block;width:auto;min-width:150px;padding:0 20px;margin:12px 5px 0;min-height:46px}.btn.main{margin-top:12px}
   .stars{margin-top:8px}.stars i{width:40px;height:38px}.big{font-size:2rem;margin-top:8px}.goals{margin-top:8px}.goals li{padding:4px 0 4px 30px}.goals li::before{top:10px}
 }
-@media(prefers-reduced-motion:reduce){.pop{animation:none}}
+@media(prefers-reduced-motion:reduce){.pop,.turn.on svg{animation:none}}
 </style>
 </head>
 <body>
@@ -141,6 +148,7 @@ h2{font-size:clamp(2.2rem,10vw,3.2rem)}
   <div class="hud" id="hud"><div><small id="levelName"></small><div class="beans" id="beans" role="img"></div></div><div class="r"><div class="tot"><b id="score">0</b><span><img class="coin" src="art/coin.webp" alt="Coins"><i id="purse">0</i></span></div><button class="icon" id="pauseBtn" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button></div></div>
   <div class="power" id="power"><button id="use-swift" hidden><img src="art/swift.webp" alt=""><b></b></button><button id="use-fire" hidden><img src="art/fire.webp" alt=""><b></b></button><button id="use-bomb" hidden><img src="art/bomb.webp" alt=""><b></b></button></div>
   <p class="hint" id="hint" aria-live="polite"></p>
+  <p class="turn" id="turn" role="status"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></svg><span></span></p>
   <section class="screen" id="menu"><div class="in">
     <a class="brand" href="https://fablemare.com/"><img src="../../logo-120.png" alt="">FABLEMARE</a>
     <h1>The Guest <span>The Last Pour</span></h1>
@@ -150,7 +158,9 @@ h2{font-size:clamp(2.2rem,10vw,3.2rem)}
   </div></section>
   <section class="screen page" id="levels"><div class="in"><h2>Levels</h2><ul class="list levels" id="levelList"></ul><button class="btn toMenu">Back</button></div></section>
   <section class="screen page" id="shop"><div class="in"><h2>Shop</h2><p class="wallet" id="shopCoins"></p><ul class="list shop" id="shopList"></ul><p class="note">Earn coins by hitting them with a bean, breaking things and winning stars.</p><button class="btn main" data-page="levels">Levels</button><button class="btn toMenu">Back</button></div></section>
-  <section class="screen page" id="ranks"><div class="in"><h2 id="rankTitle"></h2><p id="rankNext"></p><ol class="list ranks" id="rankList"></ol><p class="note">You are ranked by your best scores against characters from the story. Your scores are saved on this device.</p><button class="btn main" id="shareRank">Share my rank</button><button class="btn toMenu">Back</button></div></section>
+  <section class="screen page" id="ranks"><div class="in"><h2 id="rankTitle"></h2><p id="rankNext"></p><ol class="list ranks" id="rankList"></ol><p class="note" id="rankNote" role="status"></p>
+    <form id="joinBox" hidden><label for="joinName">Join the worldwide leaderboard</label><div class="pair"><input id="joinName" type="text" maxlength="14" dir="auto" autocomplete="nickname" spellcheck="false" enterkeyhint="go" placeholder="Pick a name"><button class="btn" id="joinGo">Join</button></div><small id="joinNote" role="status"></small><small>Everyone can see your name and your score.</small></form>
+    <button class="btn main" id="shareRank">Share my rank</button><button class="btn toMenu">Back</button></div></section>
   <section class="screen" id="paused"><div class="in"><h2>Paused</h2>
     <button class="btn main" id="resume">Continue</button><button class="btn" id="restart">Restart level</button><button class="btn mute">Sound on</button><button class="btn toMenu">Main menu</button>
   </div></section>
@@ -168,6 +178,7 @@ h2{font-size:clamp(2.2rem,10vw,3.2rem)}
 <script src="music.js?v=1"></script>
 <script src="stars.js?v=2"></script>
 <script src="card.js?v=1"></script>
+<script src="board.js?v=1"></script>
 <script src="game.js?v=3"></script>
 </body>
 </html>
