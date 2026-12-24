@@ -485,6 +485,34 @@ dialog.modal .mbody h1{display:none}
  .hero h1{font-size:clamp(2.6rem,12.4vw,4rem);letter-spacing:.06em}
  .map .legend{position:static;padding:10px 16px 14px}
 }
+/* tall screens: the hero stops growing, so the first legends always show below it */
+@media (orientation:portrait){.hero{min-height:min(100vh,820px);min-height:min(100svh,820px)}}
+@media (max-width:700px){
+ .hero{min-height:min(88vh,700px);min-height:min(88svh,700px);padding-top:96px;padding-bottom:26px}
+ .hero h1{margin:20px 0 14px}
+ .hero .tagline{margin-bottom:26px}
+ .hero .actions{gap:12px}
+ .hero-facts{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:12px;margin-top:28px;padding-top:18px}
+ .hero-facts div{min-width:0}
+ .hero-facts dt{font-size:clamp(.86rem,4.4vw,1.05rem);white-space:nowrap}
+ .hero-facts dd{max-width:13ch;line-height:1.35}
+ #archive{padding-top:44px}
+}
+/* small print, a step larger and lighter on phones */
+@media (max-width:700px){
+ :root{--muted:#bcb29e}
+ .eyebrow,.atlas-title p.eyebrow{font-size:.8rem;letter-spacing:.18em}
+ .badge,.link-arrow,.btn.small{font-size:.8rem;letter-spacing:.1em}
+ .card .where{font-size:.78rem;letter-spacing:.07em}
+ .card .foot small,.hero-facts dd{font-size:.86rem}
+ .tag{font-size:.7rem;letter-spacing:.04em;padding:4px 8px}
+ .sealed .seal span,.best small,.file dt,.next small,.globe-card .kicker{font-size:.76rem;letter-spacing:.12em}
+ .panel-card .kicker,.atlas-page .panel-card .kicker,.quote cite{font-size:.78rem;letter-spacing:.09em}
+ .ranks li b{font-size:.82rem}
+ .globe-credit{font-size:.72rem}
+ .atlas-page .globe-credit{font-size:.66rem}
+}
+@media (max-width:370px){.card .tag.r{top:48px;right:auto;left:14px}}
 @media (prefers-reduced-motion:reduce){
  html{scroll-behavior:auto}
  *,*::before,*::after{animation:none!important;transition:none!important}
