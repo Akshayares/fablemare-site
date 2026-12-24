@@ -31,7 +31,7 @@ const RIVALS = [['The Guest', 44000], ['The Night Traveller', 36000], ['The Came
 /* the height each sprite is shown at, in world units */
 const SHOWN = { guest: 232, cup: 33, dallah: 116, pot: 54, crate: 70, crate2: 70, lantern: 95, bean: 34, beam: 18, sling: 147, hood: 232, drink: 232, fire: 48, bomb: 48, swift: 40, coin: 30, jar: 56, stone: 72, gate: 330, shelf: 42 };
 const CAT = { solid: 1, shard: 2 };
-const MUSIC = { file: 'sfx/music.mp3', loop: 60 };
+const MUSIC = { file: 'sfx/music.mp3', loop: 47.9797 };
 const SOUNDS = { launch: .55, pull: .5, thud: .5, crack: .75, smash: .7, clang: .6, pour: .9, cup: .8, bell: .5, splat: .45, room: .45, breath: .28, boom: .8, puff: .6, fire: .5, bomb: .8, coin: .5 };
 
 /* ---------- saved progress ---------- */
@@ -550,7 +550,7 @@ const game = new Phaser.Game({
 game.events.once('ready', () => { scene = game.scene.getScene('game'); });
 let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { game.scale.setZoom(1 / DPR()); game.scale.resize(...size()); Object.assign(game.canvas.style, { width: innerWidth + 'px', height: innerHeight + 'px' }); game.scale.refresh(); }, 80); });
 /* browsers allow sound only after the first touch */
-for (const e of ['pointerup', 'keydown']) addEventListener(e, () => { if (!scene) return; const c = scene.sound.context; if (c && c.state !== 'running') c.resume(); Music.play(scene.sound, window.MUSIC === undefined ? MUSIC : window.MUSIC); });
+for (const e of ['pointerup', 'keydown']) addEventListener(e, () => { if (!scene) return; const c = scene.sound.context; if (c && c.state !== 'running') c.resume(); Music.play(scene.sound, MUSIC); });
 document.addEventListener('visibilitychange', () => { if (!scene) return; const c = scene.sound.context; if (document.hidden) { pause(true); if (c) c.suspend(); } else if (c) c.resume(); });
 $('playBtn').onclick = () => Progress.stars() ? openPage('levels') : startLevel(0);
 $('retry').onclick = $('restart').onclick = () => startLevel(scene.index); $('next').onclick = () => startLevel(scene.index + 1);
