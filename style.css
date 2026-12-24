@@ -318,8 +318,8 @@ section.block.alt{background:linear-gradient(180deg,var(--bg-2),var(--bg))}
 
 /* play */
 .play{display:grid;grid-template-columns:1.45fr 1fr;gap:24px}
-.play .stats{grid-column:2;grid-row:1}
-.play .wide{grid-column:1/-1;grid-row:2}
+.play .stats{grid-column:2;grid-row:2}
+.play .wide{grid-column:1/-1}
 .game-panel{position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-height:480px;padding:34px;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;isolation:isolate}
 .game-panel img{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover;object-position:center 40%;filter:brightness(.72) saturate(.9);transition:transform 1.4s var(--ease)}
 .game-panel:hover img{transform:scale(1.03)}
@@ -475,6 +475,7 @@ dialog.modal .mbody h1{display:none}
  .tools{border:0;padding:0;background:none}
  .search{max-width:none}
  .game-panel{min-height:440px;padding:24px}
+ .game-panel.tall{min-height:690px}
  .file{grid-template-columns:1fr}
  .file div{border-right:0!important;border-bottom:1px solid var(--line)!important}
  .file div:last-child{border-bottom:0!important}
