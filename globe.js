@@ -246,7 +246,7 @@ void main(){
   const bar = el('div', 'globe-bar'), chips = {}; let filter = 'all';
   const fits = s => filter === 'all' || (filter === 'soon' ? s.status !== 'published' : s.category === filter);
   const setFilter = k => { filter = k; Object.keys(chips).forEach(c => chips[c].setAttribute('aria-pressed', String(c === k))); marks.forEach(m => m.n.classList.toggle('faded', filter !== 'all' && !(m.story && fits(m.story)))); wake(); };
-  [['all', 'All stories'], ...Object.entries(db.categories), ['soon', 'Coming soon']].forEach(([k, t]) => {
+  [['all', 'All stories'], ...Object.entries(db.categories), ...(db.stories.some(s => s.status !== 'published') ? [['soon', 'Coming soon']] : [])].forEach(([k, t]) => {
     const b = el('button', 'chip', t); b.type = 'button'; chips[k] = b; bar.append(b);
     b.addEventListener('click', () => { stopTour(); setFilter(k); const f = db.stories.filter(fits); go(k !== 'all' && f.length === 1 ? f[0].id : 'gulf'); });
   });

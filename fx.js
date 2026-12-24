@@ -84,6 +84,7 @@
   const cards = $$('#archive .card[data-status]');
   if (cards.length) {
     const chips = $$('#archive .chip'), q = $('#legend-search'), empty = $('#archive .empty'), count = $('#archive-count');
+    chips.forEach(c => { c.hidden = c.dataset.filter !== 'all' && !cards.some(x => x.dataset.status === c.dataset.filter); }); /* no empty filters */
     let filter = 'all';
     const apply = () => {
       const term = (q && q.value || '').trim().toLowerCase();
@@ -160,7 +161,7 @@
     window.FablemareAtlas = { show, describe };
     pins.forEach(p => p.addEventListener('click', () => show(p.getAttribute('aria-pressed') === 'true' ? 'gulf' : p.dataset.key)));
     /* the 3D globe loads only when the visitor gets near the atlas */
-    const loadGlobe = () => { const g = document.createElement('script'); g.src = '/globe.js?v=1'; document.body.append(g); };
+    const loadGlobe = () => { const g = document.createElement('script'); g.src = '/globe.js?v=2'; document.body.append(g); };
     if (page || !('IntersectionObserver' in window)) loadGlobe();
     else {
       const gio = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { gio.disconnect(); loadGlobe(); } }, { rootMargin: '900px 0px' });
