@@ -31,6 +31,7 @@ const RIVALS = [['The Guest', 44000], ['The Night Traveller', 36000], ['The Came
 /* the height each sprite is shown at, in world units */
 const SHOWN = { guest: 232, cup: 33, dallah: 116, pot: 54, crate: 70, crate2: 70, lantern: 95, bean: 34, beam: 18, sling: 147, hood: 232, drink: 232, fire: 48, bomb: 48, swift: 40, coin: 30, jar: 56, stone: 72, gate: 330, shelf: 42 };
 const CAT = { solid: 1, shard: 2 };
+const MUSIC = { file: 'sfx/music.mp3', loop: 47.9797 };
 const SOUNDS = { launch: .55, pull: .5, thud: .5, crack: .75, smash: .7, clang: .6, pour: .9, cup: .8, bell: .5, splat: .45, room: .45, breath: .28, boom: .8, puff: .6, fire: .5, bomb: .8, coin: .5 };
 
 /* ---------- saved progress ---------- */
@@ -72,7 +73,7 @@ class Game extends Phaser.Scene {
 
   create() {
     this.makeTextures();
-    this.sound.mute = Progress.muted; drawMute(this.sound.mute);
+    this.sound.pauseOnBlur = false; Music.manager = this.sound; this.sound.mute = Progress.muted; drawMute(Progress.muted);
     this.matter.world.autoUpdate = false;
     this.matter.world.on('collisionstart', e => e.pairs.forEach(p => this.hit(p.bodyA, p.bodyB)));
     this.input.on('pointerdown', p => this.grab(p));
@@ -498,8 +499,8 @@ function hud(s) {
   $('beans').innerHTML = Array.from({ length: s.level.beans }, (_, i) => `<img src="art/bean.webp" alt="" class="${i < s.beans ? '' : 'used'}">`).join(''); $('beans').setAttribute('aria-label', s.beans + ' coffee beans left');
   for (const k in POWERS) { const b = $('use-' + k), n = s.has(k), open = Progress.unlocked(k); b.hidden = !n && !open; b.classList.toggle('sel', s.power === k); b.setAttribute('aria-pressed', String(s.power === k)); b.querySelector('b').innerHTML = n ? 'x' + n : COIN + POWERS[k].price; b.setAttribute('aria-label', n ? `${POWERS[k].name}, ${n} left` : `Buy a ${POWERS[k].name.toLowerCase()} for ${POWERS[k].price} coins`); }
 }
-function showScreen(id) { for (const e of document.querySelectorAll('.screen')) e.classList.toggle('on', e.id === id); $('hud').classList.toggle('on', !id); $('power').classList.toggle('on', !id); $('hud').classList.remove('quiet'); if (id !== null) hint(''); }
-function drawMute(m) { for (const b of document.querySelectorAll('.mute')) { b.textContent = m ? 'Sound off' : 'Sound on'; b.setAttribute('aria-pressed', String(!m)); } }
+function showScreen(id) { for (const e of document.querySelectorAll('.screen')) e.classList.toggle('on', e.id === id); $('hud').classList.toggle('on', !id); $('power').classList.toggle('on', !id); $('hud').classList.remove('quiet'); Music.set(!id ? 'play' : id === 'paused' ? 'pause' : 'menu'); if (id !== null) hint(''); }
+function drawMute(m) { for (const b of document.querySelectorAll('.mute')) { b.textContent = m ? 'Sound: off' : 'Sound: on'; b.setAttribute('aria-pressed', String(!m)); } }
 function startLevel(i = 0) { scene.sound.resumeAll(); scene.build(i); scene.screen = 'play'; if (scene.far) { scene.intro = { t: 0 }; scene.stepCamera(0); } showScreen(null); $('levelName').textContent = `Level ${i + 1}: ${scene.level.name}`; hint(scene.level.hint, 7); scene.ambience(true); }
 const STAR = '<svg viewBox="0 0 48 46" aria-hidden="true"><path d="M24 2l6.6 14.2L46 18.1 34.6 28.7 37.6 44 24 36.4 10.4 44l3-15.3L2 18.1l15.4-1.9z"/></svg>';
 const stars3 = n => [1, 2, 3].map(k => `<i class="${k <= n ? 'got' : ''}">${STAR}</i>`).join('');
@@ -527,7 +528,7 @@ function toMenu() { scene.sound.stopAll(); scene.build(0); openPage('menu'); }
 function countUp(el, to) { const t0 = performance.now(), run = now => { const k = Math.min(1, Math.max(0, (now - t0) / 900)); el.textContent = nice(Math.round(to * (1 - (1 - k) ** 3))); if (k < 1 && scene.screen === 'result') requestAnimationFrame(run); else el.textContent = nice(to); }; requestAnimationFrame(run); }
 $('result').addEventListener('click', e => { if (Stars.busy && $('result').classList.contains('wait')) { e.stopPropagation(); Stars.skip(); } }, true);
 function showResult(s, won, stars, best, before) {
-  showScreen('result'); $('result').classList.toggle('lost', !won); const L = s.level, share = Math.round(s.broken / s.breakable * 100), few = s.used <= L.par;
+  showScreen('result'); Music.set(won ? 'result' : 'lost'); if (stars === 3) Music.dip(5); $('result').classList.toggle('lost', !won); const L = s.level, share = Math.round(s.broken / s.breakable * 100), few = s.used <= L.par;
   $('rTitle').textContent = won ? stars === 3 ? 'A perfect pour.' : 'The cup is full.' : 'The cup is empty.'; $('rText').textContent = won ? stars === 3 ? 'He drinks. He asks for nothing more.' : scene.level.cups ? 'Three cups. The night is over.' : 'He drinks. He holds it out again.' : 'The lantern fades. He is still waiting.';
   const page = $('result'); $('rStars').hidden = !won; page.classList.toggle('perfect', stars === 3); page.classList.toggle('wait', stars === 3); page.scrollTop = 0;
   if (won) Stars.start($('rStars'), stars, (k, v, rate) => scene.play(k, v, rate), () => { page.classList.remove('wait'); countUp($('rScore'), s.score); });
@@ -548,14 +549,16 @@ const game = new Phaser.Game({
 });
 game.events.once('ready', () => { scene = game.scene.getScene('game'); });
 let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { game.scale.setZoom(1 / DPR()); game.scale.resize(...size()); Object.assign(game.canvas.style, { width: innerWidth + 'px', height: innerHeight + 'px' }); game.scale.refresh(); }, 80); });
-document.addEventListener('visibilitychange', () => { if (document.hidden && scene) pause(true); });
+/* browsers allow sound only after the first touch */
+for (const e of ['pointerup', 'keydown']) addEventListener(e, () => { if (!scene) return; const c = scene.sound.context; if (c && c.state !== 'running') c.resume(); Music.play(scene.sound, MUSIC); });
+document.addEventListener('visibilitychange', () => { if (!scene) return; const c = scene.sound.context; if (document.hidden) { pause(true); if (c) c.suspend(); } else if (c) c.resume(); });
 $('playBtn').onclick = () => Progress.stars() ? openPage('levels') : startLevel(0);
 $('retry').onclick = $('restart').onclick = () => startLevel(scene.index); $('next').onclick = () => startLevel(scene.index + 1);
 for (const b of document.querySelectorAll('[data-page]')) b.onclick = () => openPage(b.dataset.page);
 for (const k in POWERS) $('use-' + k).onclick = () => scene.choose(k);
 $('pauseBtn').onclick = () => pause(true); $('resume').onclick = () => pause(false);
 for (const b of document.querySelectorAll('.toMenu')) b.onclick = toMenu;
-for (const b of document.querySelectorAll('.mute')) b.onclick = () => { scene.sound.mute = !scene.sound.mute; Progress.muted = scene.sound.mute; drawMute(scene.sound.mute); };
+for (const b of document.querySelectorAll('.mute')) b.onclick = () => { const m = !Progress.muted; Progress.muted = m; scene.sound.mute = m; drawMute(m); }; /* the sound manager itself answers late, so never read the state back from it */
 addEventListener('keydown', e => { if (!scene) return; if (e.key === 'Escape') pause(scene.screen === 'play'); if (e.key.toLowerCase() === 'r' && scene.screen === 'play') startLevel(scene.index); });
 addEventListener('contextmenu', e => e.preventDefault());
 if (new URLSearchParams(location.search).has('test')) window.__g = { showResult, get s() { return scene; }, Progress, POWERS, open: openPage, start: startLevel, game };
