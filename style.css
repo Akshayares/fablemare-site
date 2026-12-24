@@ -324,6 +324,9 @@ section.block.alt{background:linear-gradient(180deg,var(--bg-2),var(--bg))}
 .game-panel img{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover;object-position:center 40%;filter:brightness(.72) saturate(.9);transition:transform 1.4s var(--ease)}
 .game-panel:hover img{transform:scale(1.03)}
 .game-panel::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(8,9,11,.1) 0%,rgba(8,9,11,.55) 45%,rgba(8,9,11,.95) 100%)}
+.game-panel.tall{min-height:560px;background:#04080d}
+.game-panel.tall img{object-position:center 18%;filter:none}
+.game-panel.tall::after{background:linear-gradient(90deg,rgba(6,8,11,.92) 0%,rgba(6,8,11,.7) 32%,rgba(6,8,11,0) 60%),linear-gradient(180deg,rgba(6,8,11,0) 72%,rgba(6,8,11,.45) 100%)}
 .game-panel h3{margin:0 0 10px;font-size:clamp(2rem,4vw,2.8rem);line-height:1.1}
 .game-panel p{margin:0 0 22px;max-width:520px;color:var(--ink-2)}
 .game-panel .actions{display:flex;flex-wrap:wrap;gap:12px}
@@ -475,7 +478,9 @@ dialog.modal .mbody h1{display:none}
  .tools{border:0;padding:0;background:none}
  .search{max-width:none}
  .game-panel{min-height:440px;padding:24px}
- .game-panel.tall{min-height:690px}
+ .game-panel.tall{min-height:825px}
+ .game-panel.tall img{top:-42px;bottom:auto;height:auto}
+ .game-panel.tall::after{background:linear-gradient(180deg,rgba(4,8,13,0) 44%,rgba(4,8,13,.72) 56%,#04080d 69%)}
  .file{grid-template-columns:1fr}
  .file div{border-right:0!important;border-bottom:1px solid var(--line)!important}
  .file div:last-child{border-bottom:0!important}

@@ -30,7 +30,7 @@ window.World = (() => {
   let face, R, scene, cam, moonLight, fillLight, hemi, lamp, fireLight, water, skyMesh;
   function canvas(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); return c; }
   function texture(c, srgb, repeat) { const t = new T.CanvasTexture(c); if (srgb) t.colorSpace = T.SRGBColorSpace; if (repeat) t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4; return t; }
-  const TEX = {};
+  const TEX = {}, EYE = { value: 1 };
   function makeTextures() {
     /* tiling ripples as a normal map */
     const N = 256, H = new Float32Array(N * N), wavesN = []; for (let i = 0; i < 46; i++) { const a = floor(hash(i, 1) * 23) - 11, b = floor(hash(i, 2) * 23) - 11; if (a || b) wavesN.push([a, b, hash(i, 3) * TAU, 1 / pow(a * a + b * b, .62)]); }
@@ -90,9 +90,16 @@ window.World = (() => {
     MAT.man = new T.MeshStandardMaterial({ vertexColors: true, roughness: .8 });
     MAT.swim = new T.MeshStandardMaterial({ vertexColors: true, roughness: .55, color: new T.Color(1.9, 1.75, 1.6), emissive: new T.Color(.17, .085, .042) });
     MAT.dead = new T.MeshStandardMaterial({ vertexColors: true, roughness: .32, color: new T.Color(.62, .95, .82), emissive: new T.Color(.05, .13, .10) });
-    MAT.skin = new T.MeshStandardMaterial({ vertexColors: true, roughness: .36, bumpMap: TEX.rock, emissive: 0x000000 });
+    TEX.skin = new T.TextureLoader().load('skin.webp?v=1', t => R.initTexture(t)); TEX.skin.colorSpace = T.SRGBColorSpace; TEX.skin.wrapS = TEX.skin.wrapT = T.MirroredRepeatWrapping; TEX.skin.anisotropy = 4;
+    MAT.skin = new T.MeshStandardMaterial({ vertexColors: true, roughness: .40, map: TEX.skin, bumpMap: TEX.skin, bumpScale: 1.6, emissive: 0x000000 }); MAT.skin.color.setScalar(2.7);
     /* hollows and dark hair must not shine, because nothing here casts real shadows */
     MAT.skin.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n{ float hollow=smoothstep(.02,.20,dot(vColor.rgb,vec3(.4))); reflectedLight.directSpecular*=hollow; reflectedLight.directDiffuse*=.35+.65*hollow; }'); };
+    /* Bu Darya himself wears his face from the episode, drawn by hand and laid over the sculpt. His eyes are lit by uEye. */
+    TEX.boss = new T.TextureLoader().load('boss.webp?v=1', t => R.initTexture(t)); TEX.boss.colorSpace = T.SRGBColorSpace; TEX.boss.anisotropy = 4;
+    MAT.boss = new T.MeshStandardMaterial({ vertexColors: true, map: TEX.boss, bumpMap: TEX.boss, bumpScale: 1.3, roughness: .6, emissive: 0x000000 });
+    MAT.boss.onBeforeCompile = s => { s.uniforms.uEye = EYE; s.fragmentShader = 'uniform float uEye;\n' + s.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      totalEmissiveRadiance *= .10 + 2.6 * diffuseColor.rgb;
+      { vec2 e = vec2(abs(vMapUv.x - .50098) - .1514, (1. - vMapUv.y) * 1.25 - .3885) / vec2(.050, .0165); totalEmissiveRadiance += smoothstep(1.15, .8, length(e)) * smoothstep(.10, .42, diffuseColor.g) * uEye * vec3(.62, 1., .68); }`).replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n{ float hollow=smoothstep(.004,.05,dot(diffuseColor.rgb,vec3(.4))); reflectedLight.directSpecular*=.55*hollow; }'); };
     MAT.pearl = new T.MeshStandardMaterial({ color: 0xfff3dd, roughness: .16, metalness: .05, emissive: 0xffe2b0, emissiveIntensity: 1.25 });
   }
 
@@ -102,6 +109,7 @@ window.World = (() => {
     const raw = (s) => { const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a.buffer; };
     const g = new T.BufferGeometry(), p = new Int16Array(raw(m.p)), P = new Float32Array(p.length); for (let i = 0; i < p.length; i++) P[i] = p[i] / 32767 * m.r;
     g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('normal', new T.BufferAttribute(new Int8Array(raw(m.n)), 3, true)); g.setAttribute('color', new T.BufferAttribute(new Uint8Array(raw(m.c)), 3, true)); g.setAttribute('skinIndex', new T.BufferAttribute(new Uint8Array(raw(m.si)), 4)); g.setAttribute('skinWeight', new T.BufferAttribute(new Uint8Array(raw(m.sw)), 4, true)); g.setIndex(new T.BufferAttribute(new Uint16Array(raw(m.i)), 1));
+    if (m.uv) { const q = new Uint16Array(raw(m.uv)), uv = new Float32Array(q.length); for (let i = 0; i < q.length; i += 2) { uv[i] = q[i] / 65535; uv[i + 1] = 1 - q[i + 1] / 65535; } g.setAttribute('uv', new T.BufferAttribute(uv, 2)); return { g, bones: m.bones }; }
     const uv = new Float32Array(p.length / 3 * 2); for (let i = 0; i < p.length / 3; i++) { uv[i * 2] = (P[i * 3] + P[i * 3 + 2]) * .35; uv[i * 2 + 1] = P[i * 3 + 1] * .35; } g.setAttribute('uv', new T.BufferAttribute(uv, 2));
     return { g, bones: m.bones };
   }
@@ -236,5 +244,5 @@ window.World = (() => {
   function render(x, z) { water.position.set(Math.round(x), 0, Math.round(z / 2) * 2); R.render(scene, cam); }
   /* his hand: curl 0 is open, 1 is a fist */
   function curl(h, k, spread = 0) { for (let f = 0; f < 4; f++) for (let j = 0; j < 3; j++) { const b = h.B[2 + f * 3 + j]; b.rotation.x = k * [.75, 1.15, .8][j] + (j ? 0 : .06); if (!j) b.rotation.z = (1.5 - f) * -spread * .12; } h.B[14].rotation.set(k * .3, k * -.5, k * .35); h.B[15].rotation.set(k * .2, 0, k * .6); h.B[16].rotation.set(0, 0, k * .6); }
-  return { init, step, faceLight(x, y, z, k) { face.position.set(x, y, z); face.intensity = k; }, render, size, light, flash, sea, height, U, NIGHTS, DAWN, setMood, creature, limb, POSE, makeBoat, LAMPS, SEATS, glow, get rocks() { return ROCKS; }, get jar() { return jarGeo; }, get wreck() { return wreckGeo; }, MAT, TEX, addFoam, puff, splash, burst, flame, drawPearls, curl, get scene() { return scene; }, get cam() { return cam; }, get renderer() { return R; }, clamp, lerp, smooth, rnd, hash };
+  return { EYE, init, step, faceLight(x, y, z, k) { face.position.set(x, y, z); face.intensity = k; }, render, size, light, flash, sea, height, U, NIGHTS, DAWN, setMood, creature, limb, POSE, makeBoat, LAMPS, SEATS, glow, get rocks() { return ROCKS; }, get jar() { return jarGeo; }, get wreck() { return wreckGeo; }, MAT, TEX, addFoam, puff, splash, burst, flame, drawPearls, curl, get scene() { return scene; }, get cam() { return cam; }, get renderer() { return R; }, clamp, lerp, smooth, rnd, hash };
 })();
