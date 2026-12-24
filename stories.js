@@ -23,8 +23,8 @@ window.FablemareStories = {
       id: 'bud', title: 'Bu Darya', episode: 'Episode 02', status: 'published', category: 'sea',
       at: [52.25, 26.2], view: { lon: 52.1, lat: 26.0, r: .12, head: -25 }, image: '/budarya.jpg',
       text: 'The Father of the Sea. Pearl divers said he climbs aboard while the crew sleeps, or calls from the black water like a drowning man.',
-      facts: [['Where', 'Gulf pearl banks'], ['Film', '9:23'], ['Told by', 'Pearling crews']],
-      youtube: 'h_vC0NIn3V0', page: '/legends/bu-darya.html', line: 'Count the sleepers first.'
+      facts: [['Where', 'Gulf pearl banks'], ['Film', '9:23'], ['Game', 'Black Water'], ['Told by', 'Pearling crews']],
+      youtube: 'h_vC0NIn3V0', page: '/legends/bu-darya.html', game: '/games/bu-darya/', line: 'Count the sleepers first.'
     },
     {
       id: 'guest', title: 'The Guest', episode: 'Episode 03', status: 'upcoming', category: 'desert',
