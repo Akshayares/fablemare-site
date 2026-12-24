@@ -73,7 +73,7 @@ class Game extends Phaser.Scene {
 
   create() {
     this.makeTextures();
-    this.sound.mute = Progress.muted; drawMute(this.sound.mute);
+    this.sound.pauseOnBlur = false; Music.manager = this.sound; this.sound.mute = Progress.muted; drawMute(Progress.muted);
     this.matter.world.autoUpdate = false;
     this.matter.world.on('collisionstart', e => e.pairs.forEach(p => this.hit(p.bodyA, p.bodyB)));
     this.input.on('pointerdown', p => this.grab(p));
@@ -500,7 +500,7 @@ function hud(s) {
   for (const k in POWERS) { const b = $('use-' + k), n = s.has(k), open = Progress.unlocked(k); b.hidden = !n && !open; b.classList.toggle('sel', s.power === k); b.setAttribute('aria-pressed', String(s.power === k)); b.querySelector('b').innerHTML = n ? 'x' + n : COIN + POWERS[k].price; b.setAttribute('aria-label', n ? `${POWERS[k].name}, ${n} left` : `Buy a ${POWERS[k].name.toLowerCase()} for ${POWERS[k].price} coins`); }
 }
 function showScreen(id) { for (const e of document.querySelectorAll('.screen')) e.classList.toggle('on', e.id === id); $('hud').classList.toggle('on', !id); $('power').classList.toggle('on', !id); $('hud').classList.remove('quiet'); Music.set(!id ? 'play' : id === 'paused' ? 'pause' : 'menu'); if (id !== null) hint(''); }
-function drawMute(m) { for (const b of document.querySelectorAll('.mute')) { b.textContent = m ? 'Sound off' : 'Sound on'; b.setAttribute('aria-pressed', String(!m)); } }
+function drawMute(m) { for (const b of document.querySelectorAll('.mute')) { b.textContent = m ? 'Sound: off' : 'Sound: on'; b.setAttribute('aria-pressed', String(!m)); } }
 function startLevel(i = 0) { scene.sound.resumeAll(); scene.build(i); scene.screen = 'play'; if (scene.far) { scene.intro = { t: 0 }; scene.stepCamera(0); } showScreen(null); $('levelName').textContent = `Level ${i + 1}: ${scene.level.name}`; hint(scene.level.hint, 7); scene.ambience(true); }
 const STAR = '<svg viewBox="0 0 48 46" aria-hidden="true"><path d="M24 2l6.6 14.2L46 18.1 34.6 28.7 37.6 44 24 36.4 10.4 44l3-15.3L2 18.1l15.4-1.9z"/></svg>';
 const stars3 = n => [1, 2, 3].map(k => `<i class="${k <= n ? 'got' : ''}">${STAR}</i>`).join('');
@@ -550,15 +550,15 @@ const game = new Phaser.Game({
 game.events.once('ready', () => { scene = game.scene.getScene('game'); });
 let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { game.scale.setZoom(1 / DPR()); game.scale.resize(...size()); Object.assign(game.canvas.style, { width: innerWidth + 'px', height: innerHeight + 'px' }); game.scale.refresh(); }, 80); });
 /* browsers allow sound only after the first touch */
-for (const e of ['pointerup', 'keydown']) addEventListener(e, () => { if (scene) Music.play(scene.sound, window.MUSIC === undefined ? MUSIC : window.MUSIC); });
-document.addEventListener('visibilitychange', () => { if (document.hidden && scene) pause(true); });
+for (const e of ['pointerup', 'keydown']) addEventListener(e, () => { if (!scene) return; const c = scene.sound.context; if (c && c.state !== 'running') c.resume(); Music.play(scene.sound, window.MUSIC === undefined ? MUSIC : window.MUSIC); });
+document.addEventListener('visibilitychange', () => { if (!scene) return; const c = scene.sound.context; if (document.hidden) { pause(true); if (c) c.suspend(); } else if (c) c.resume(); });
 $('playBtn').onclick = () => Progress.stars() ? openPage('levels') : startLevel(0);
 $('retry').onclick = $('restart').onclick = () => startLevel(scene.index); $('next').onclick = () => startLevel(scene.index + 1);
 for (const b of document.querySelectorAll('[data-page]')) b.onclick = () => openPage(b.dataset.page);
 for (const k in POWERS) $('use-' + k).onclick = () => scene.choose(k);
 $('pauseBtn').onclick = () => pause(true); $('resume').onclick = () => pause(false);
 for (const b of document.querySelectorAll('.toMenu')) b.onclick = toMenu;
-for (const b of document.querySelectorAll('.mute')) b.onclick = () => { scene.sound.mute = !scene.sound.mute; Progress.muted = scene.sound.mute; drawMute(scene.sound.mute); };
+for (const b of document.querySelectorAll('.mute')) b.onclick = () => { const m = !Progress.muted; Progress.muted = m; scene.sound.mute = m; drawMute(m); }; /* the sound manager itself answers late, so never read the state back from it */
 addEventListener('keydown', e => { if (!scene) return; if (e.key === 'Escape') pause(scene.screen === 'play'); if (e.key.toLowerCase() === 'r' && scene.screen === 'play') startLevel(scene.index); });
 addEventListener('contextmenu', e => e.preventDefault());
 if (new URLSearchParams(location.search).has('test')) window.__g = { showResult, get s() { return scene; }, Progress, POWERS, open: openPage, start: startLevel, game };
