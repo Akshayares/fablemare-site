@@ -15,7 +15,7 @@
     const names = ['sea', 'slam', 'rise', 'roar', 'crash', 'save', 'pearl', 'fire', 'throw', 'help', 'here', 'thanks'], buf = {}; let ctx, out, sea, seaGain;
     /* Music: the file holds its loop with a quarter second extra on both sides, so the repeat is cut inside the sound. In a pause and after a loss it sounds as if heard from under water. */
     const PAD = .25, MOOD = { menu: [.75, 18000], play: [.5, 18000], boss: [.8, 18000], dawn: [.36, 5000], dying: [.3, 420], over: [.6, 1800], pause: [.45, 1200] };
-    let tune = null, node = null, mGain, mCut, mMood = 'menu', cache = {};
+    let tune = { file: 'sfx/music.mp3', loop: 44.52 }, node = null, mGain, mCut, mMood = 'menu', cache = {};
     const raw = Promise.all(names.map(async n => { try { return [n, await (await fetch(`sfx/${n}.mp3`)).arrayBuffer()]; } catch (e) { return [n, null]; } }));
     /* fold the end of the sea recording over its start, so the loop has no seam */
     function seamless(b) { const f = floor(b.sampleRate * .9), skip = floor(b.sampleRate * .08), n = b.length - 2 * skip - f, o = ctx.createBuffer(1, n, b.sampleRate), s = b.getChannelData(0), d = o.getChannelData(0); for (let i = 0; i < n; i++) { const k = i < f ? i / f : 1; d[i] = s[skip + i] * Math.sqrt(k) + (i < f ? s[skip + n + i] * Math.sqrt(1 - k) : 0); } return o; }
