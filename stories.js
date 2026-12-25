@@ -16,7 +16,7 @@ window.FablemareStories = {
       id: 'umm', title: 'Umm Al Duwais', episode: 'Episode 01', status: 'published', category: 'shore',
       at: [55.14, 25.1], view: { lon: 55.19, lat: 25.13, r: .034, head: 38 }, image: '/umm.jpg',
       text: 'The woman who smells of oud and gold, walking the shore road at night. Emirati parents warned that whoever follows her does not come home.',
-      facts: [['Where', 'UAE coast'], ['Film', '8:24'], ['Game', "Don't Look Back"]],
+      facts: [['Where', 'UAE coast'], ['Film', '8:25'], ['Game', "Don't Look Back"]],
       youtube: 'MiiYlpz9rpM', page: '/legends/umm-al-duwais.html', game: '/follow/', line: 'She smells of oud and gold.'
     },
     {

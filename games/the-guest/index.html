@@ -68,6 +68,7 @@ h2{font-size:clamp(2.2rem,10vw,3.2rem)}
 .btn{display:block;width:100%;max-width:320px;margin:14px auto 0;min-height:52px;border:1px solid rgba(201,164,92,.6);background:rgba(7,8,10,.55);font-size:1.1rem}
 .btn.main{background:var(--gold);border-color:var(--gold);color:#14100a;font-weight:700;margin-top:22px}
 .btn:active{filter:brightness(1.15)}
+a.btn.watch{display:grid;place-items:center;text-decoration:none;font-size:1.1rem}@media(orientation:landscape) and (max-height:520px){a.btn.watch{display:inline-grid;padding:0 10px;white-space:nowrap}}
 .stars{display:flex;justify-content:center;gap:12px;margin-top:18px}
 .stars i{width:58px;height:56px}
 .stars svg{width:100%;height:100%;fill:rgba(239,230,210,.1);stroke:rgba(239,230,210,.35);stroke-width:1.5}
@@ -143,7 +144,7 @@ h2{font-size:clamp(2.2rem,10vw,3.2rem)}
     <h1>The Guest <span>The Last Pour</span></h1>
     <p>Don't let the cup go empty. Launch coffee beans, tip the brass pot and fill his cup.</p>
     <p class="standing" id="mTitle"></p>
-    <button class="btn main" id="playBtn">Play</button><div class="row"><button class="btn" data-page="shop">Shop</button><button class="btn" data-page="ranks">Rank list</button></div><button class="btn mute">Sound on</button>
+    <button class="btn main" id="playBtn">Play</button><div class="row"><button class="btn" data-page="shop">Shop</button><button class="btn" data-page="ranks">Rank list</button></div><div class="row"><button class="btn mute">Sound on</button><a class="btn watch" href="https://www.youtube.com/watch?v=9PI-XqTfGbU" target="_blank" rel="noopener">Watch episode</a></div>
   </div></section>
   <section class="screen page" id="levels"><div class="in"><h2>Levels</h2><ul class="list levels" id="levelList"></ul><button class="btn toMenu">Back</button></div></section>
   <section class="screen page" id="shop"><div class="in"><h2>Shop</h2><p class="wallet" id="shopCoins"></p><ul class="list shop" id="shopList"></ul><p class="note">Earn coins by hitting them with a bean, breaking things and winning stars.</p><button class="btn main" data-page="levels">Levels</button><button class="btn toMenu">Back</button></div></section>
