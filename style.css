@@ -121,7 +121,7 @@ section.block.alt{background:linear-gradient(180deg,var(--bg-2),var(--bg))}
 .cards{display:grid;grid-template-columns:repeat(2,1fr);gap:24px}
 .card{position:relative;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:var(--r);background:var(--panel);overflow:hidden;color:var(--ink);text-decoration:none;transition:transform .5s var(--ease),border-color .5s,box-shadow .5s}
 .card:hover{transform:translateY(-4px);border-color:var(--gold-soft);box-shadow:0 28px 70px -30px rgba(210,174,102,.3)}
-.card[hidden]{display:none}
+.card[hidden],.chip[hidden]{display:none}
 .card .art{position:relative;aspect-ratio:16/11;overflow:hidden;background:#0b0c0f}
 .card .art img{width:100%;height:100%;object-fit:cover;object-position:center 28%;filter:saturate(.9) brightness(.86);transition:transform 1.1s var(--ease),filter .6s}
 .card:hover .art img{transform:scale(1.05);filter:saturate(1) brightness(.95)}
