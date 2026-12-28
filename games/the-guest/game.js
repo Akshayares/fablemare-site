@@ -499,9 +499,18 @@ function hud(s) {
   $('beans').innerHTML = Array.from({ length: s.level.beans }, (_, i) => `<img src="art/bean.webp" alt="" class="${i < s.beans ? '' : 'used'}">`).join(''); $('beans').setAttribute('aria-label', s.beans + ' coffee beans left');
   for (const k in POWERS) { const b = $('use-' + k), n = s.has(k), open = Progress.unlocked(k); b.hidden = !n && !open; b.classList.toggle('sel', s.power === k); b.setAttribute('aria-pressed', String(s.power === k)); b.querySelector('b').innerHTML = n ? 'x' + n : COIN + POWERS[k].price; b.setAttribute('aria-label', n ? `${POWERS[k].name}, ${n} left` : `Buy a ${POWERS[k].name.toLowerCase()} for ${POWERS[k].price} coins`); }
 }
-function showScreen(id) { for (const e of document.querySelectorAll('.screen')) e.classList.toggle('on', e.id === id); $('hud').classList.toggle('on', !id); $('power').classList.toggle('on', !id); $('hud').classList.remove('quiet'); Music.set(!id ? 'play' : id === 'paused' ? 'pause' : 'menu'); if (id !== null) hint(''); }
+/* once per visit: a level is easier to see with the phone held sideways */
+let turnTimer = 0, turnShown = false;
+function turnHint(on) {
+  clearTimeout(turnTimer); const el = $('turn');
+  if (!on) { el.classList.remove('on'); return; }
+  if (turnShown || innerWidth > innerHeight || !matchMedia('(pointer:coarse)').matches) return;
+  try { if (sessionStorage.getItem('fm_last_pour_turn')) return; sessionStorage.setItem('fm_last_pour_turn', '1'); } catch (e) { /* private browsing: once per page */ }
+  turnShown = true; el.lastElementChild.textContent = 'Turn sideways for a wider view'; el.classList.add('on'); turnTimer = setTimeout(turnHint, 7000);
+}
+function showScreen(id) { if (id) turnHint(false); for (const e of document.querySelectorAll('.screen')) e.classList.toggle('on', e.id === id); $('hud').classList.toggle('on', !id); $('power').classList.toggle('on', !id); $('hud').classList.remove('quiet'); Music.set(!id ? 'play' : id === 'paused' ? 'pause' : 'menu'); if (id !== null) hint(''); }
 function drawMute(m) { for (const b of document.querySelectorAll('.mute')) { b.textContent = m ? 'Sound: off' : 'Sound: on'; b.setAttribute('aria-pressed', String(!m)); } }
-function startLevel(i = 0) { scene.sound.resumeAll(); scene.build(i); scene.screen = 'play'; if (scene.far) { scene.intro = { t: 0 }; scene.stepCamera(0); } showScreen(null); $('levelName').textContent = `Level ${i + 1}: ${scene.level.name}`; hint(scene.level.hint, 7); scene.ambience(true); }
+function startLevel(i = 0) { scene.sound.resumeAll(); scene.build(i); scene.screen = 'play'; if (scene.far) { scene.intro = { t: 0 }; scene.stepCamera(0); } showScreen(null); $('levelName').textContent = `Level ${i + 1}: ${scene.level.name}`; hint(scene.level.hint, 7); turnHint(true); scene.ambience(true); }
 const STAR = '<svg viewBox="0 0 48 46" aria-hidden="true"><path d="M24 2l6.6 14.2L46 18.1 34.6 28.7 37.6 44 24 36.4 10.4 44l3-15.3L2 18.1l15.4-1.9z"/></svg>';
 const stars3 = n => [1, 2, 3].map(k => `<i class="${k <= n ? 'got' : ''}">${STAR}</i>`).join('');
 const nice = n => n.toLocaleString('en');
@@ -518,10 +527,30 @@ const Pages = {
     for (const b of $('shopList').querySelectorAll('button')) b.onclick = () => { if (Progress.buy(b.dataset.buy)) { scene.play('coin'); Pages.shop(); } };
   },
   ranks() {
-    const me = Progress.total(), n = Progress.stars(), rows = [...RIVALS.map(([name, pts]) => ({ name, pts })), { name: 'You', pts: me, me: true }].sort((a, b) => b.pts - a.pts || (a.me ? 1 : -1)), next = TITLES.find(t => t[0] > n);
+    const me = Progress.total(), n = Progress.stars(), next = TITLES.find(t => t[0] > n);
     $('rankTitle').textContent = Progress.title(); $('rankNext').textContent = next ? `${next[0] - n} more ${next[0] - n > 1 ? 'stars' : 'star'} to become ${next[1]}.` : 'You hold the highest title.';
-    $('rankList').innerHTML = rows.map((r, i) => `<li class="${r.me ? 'me' : ''}"><span>${i + 1}</span><b>${r.name}</b><em>${nice(r.pts)}</em></li>`).join('');
+    $('shareRank').hidden = !me; $('shareRank').onclick = () => Card.open({ score: me, stars: 0, line: `Total score, ${n} of ${LEVELS.length * 3} stars`, title: Progress.title(), say: `I am ${Progress.title()} in The Guest: The Last Pour, with ${nice(me)} points. Can you beat me?` }, $('shareRank'));
+    drawRanks(null); $('joinBox').hidden = true; $('joinNote').textContent = ''; $('rankNote').textContent = 'Looking for other players'; loadBoard();
   }
+};
+const plain = t => String(t).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+function drawRanks(board) {
+  $('rankList').innerHTML = Board.merge(board, RIVALS, { name: Board.joined() || 'You', pts: Progress.total() }).map(r => r.gap ? '<li class="gap" aria-hidden="true">...</li>' : `<li class="${r.me ? 'me' : r.story ? 'story' : ''}"><span>${r.rank || ''}</span><b dir="auto">${plain(r.name)}</b><em>${nice(r.pts)}</em></li>`).join('');
+}
+let boardTurn = 0;
+async function loadBoard() {
+  const turn = ++boardTurn, late = () => turn !== boardTurn || scene.screen !== 'ranks', ready = await Board.ready(); if (late()) return;
+  const alone = 'You are ranked by your best scores against characters from the story. Your scores are saved on this device.';
+  if (!ready) { $('rankNote').textContent = ready === null ? 'The worldwide list cannot be reached right now. ' + alone : alone; return; }
+  const sent = await Board.send(Progress.total(), Progress.stars()), board = await Board.top(); if (late()) return;
+  if (!board) { $('rankNote').textContent = 'The worldwide list cannot be reached right now. ' + alone; return; }
+  const name = Board.joined(); drawRanks(board); $('joinBox').hidden = !!name || !Progress.total(); if (!name && !$('joinName').value) $('joinName').value = Board.suggest();
+  $('rankNote').innerHTML = 'Names in italics are characters from the story.' + (name ? (sent ? '' : ' Your newest score has not been sent yet.') + ' <button class="link" id="rename">Change my name</button>' : Progress.total() ? '' : ' Clear a level to join the worldwide list.');
+  if (name) $('rename').onclick = () => { $('joinBox').hidden = false; $('joinName').value = Board.joined(); $('joinName').focus(); };
+}
+$('joinBox').onsubmit = async e => {
+  e.preventDefault(); if ($('joinGo').disabled) return; $('joinGo').disabled = true; $('joinNote').textContent = 'One moment'; const r = await Board.join($('joinName').value); $('joinGo').disabled = false; $('joinNote').textContent = r.ok ? '' : r.text; if (r.suggest) $('joinName').value = r.suggest;
+  if (r.ok) { document.activeElement.blur(); $('joinBox').hidden = true; loadBoard(); }
 };
 function openPage(id) { if (Pages[id]) Pages[id](); scene.screen = id; showScreen(id); }
 function toMenu() { scene.sound.stopAll(); scene.build(0); openPage('menu'); }
@@ -537,7 +566,9 @@ function showResult(s, won, stars, best, before) {
   const news = []; if (won) { if (Progress.title() !== before.title) news.push(`New title: ${Progress.title()}`); for (const k in POWERS) if (POWERS[k].after === s.index && !before.stars) news.push(`${POWERS[k].name}s are now in the shop`); }
   $('rNews').hidden = !news.length; $('rNews').innerHTML = news.map(t => `<span>${t}</span>`).join('');
   $('rGoals').hidden = !won; $('rGoals').innerHTML = [[true, 'Coffee in the cup'], [few, `${L.par} beans or fewer (you used ${s.used})`], [few && share >= L.destruction * 100, `And break ${Math.round(L.destruction * 100)}% of the objects (you broke ${share}%)`]].map(([ok, t]) => `<li class="${ok ? 'ok' : ''}">${t}</li>`).join('');
+  if (won) Board.send(Progress.total(), Progress.stars());
   const more = won && s.index + 1 < LEVELS.length; $('next').hidden = !more; $('retry').textContent = won ? 'Play again' : 'Try again'; $('retry').classList.toggle('main', !more);
+  $('shareScore').hidden = !won; $('shareScore').onclick = () => Card.open({ score: s.score, stars, line: `${best ? 'My best on level' : 'Level'} ${s.index + 1}: ${L.name}`, title: Progress.title(), say: `I scored ${nice(s.score)} on level ${s.index + 1} of The Guest: The Last Pour. Can you beat me?` }, $('shareScore'));
 }
 function pause(on) { if (on && scene.screen !== 'play') return; if (!on && scene.screen !== 'pause') return; scene.screen = on ? 'pause' : 'play'; scene.drag = null; scene.time.paused = on; on ? scene.tweens.pauseAll() : scene.tweens.resumeAll(); showScreen(on ? 'paused' : null); if (on) scene.sound.pauseAll(); else scene.sound.resumeAll(); }
 
@@ -559,7 +590,7 @@ for (const k in POWERS) $('use-' + k).onclick = () => scene.choose(k);
 $('pauseBtn').onclick = () => pause(true); $('resume').onclick = () => pause(false);
 for (const b of document.querySelectorAll('.toMenu')) b.onclick = toMenu;
 for (const b of document.querySelectorAll('.mute')) b.onclick = () => { const m = !Progress.muted; Progress.muted = m; scene.sound.mute = m; drawMute(m); }; /* the sound manager itself answers late, so never read the state back from it */
-addEventListener('keydown', e => { if (!scene) return; if (e.key === 'Escape') pause(scene.screen === 'play'); if (e.key.toLowerCase() === 'r' && scene.screen === 'play') startLevel(scene.index); });
-addEventListener('contextmenu', e => e.preventDefault());
+addEventListener('keydown', e => { if (!scene) return; if (Card.shown) { if (e.key === 'Escape') Card.close(); return; } if (e.target.tagName === 'INPUT') return; if (e.key === 'Escape') pause(scene.screen === 'play'); if (e.key.toLowerCase() === 'r' && scene.screen === 'play') startLevel(scene.index); });
+addEventListener('contextmenu', e => { if (e.target.id !== 'shareImg') e.preventDefault(); }); /* press and hold saves the share card */
 if (new URLSearchParams(location.search).has('test')) window.__g = { showResult, get s() { return scene; }, Progress, POWERS, open: openPage, start: startLevel, game };
 })();

@@ -95,13 +95,22 @@ window.Stars = (() => {
     if (!s.shown && t >= (all ? SHOWN : FIRST)) { s.shown = true; s.reveal(); }
   }
 
+  function light() {
+    if (glowMap) return; glowMap = document.createElement('canvas'); glowMap.width = glowMap.height = 256; const g = glowMap.getContext('2d'), r = g.createRadialGradient(128, 128, 0, 128, 128, 128); for (const [k, c] of [[0, '255,238,200,.95'], [.12, '255,206,120,.62'], [.32, '244,150,52,.26'], [.62, '190,92,22,.07'], [1, '150,60,10,0']]) r.addColorStop(k, `rgba(${c})`); g.fillStyle = r; g.fillRect(0, 0, 256, 256);
+  }
   function start(slot, n, play, reveal) {
-    if (!canvas) { canvas = document.getElementById('starCanvas'); ctx = canvas.getContext('2d'); glowMap = document.createElement('canvas'); glowMap.width = glowMap.height = 256; const g = glowMap.getContext('2d'), r = g.createRadialGradient(128, 128, 0, 128, 128, 128); for (const [k, c] of [[0, '255,238,200,.95'], [.12, '255,206,120,.62'], [.32, '244,150,52,.26'], [.62, '190,92,22,.07'], [1, '150,60,10,0']]) r.addColorStop(k, `rgba(${c})`); g.fillStyle = r; g.fillRect(0, 0, 256, 256); }
+    if (!canvas) { canvas = document.getElementById('starCanvas'); ctx = canvas.getContext('2d'); } light();
     const me = S = { t: 0, n, slot, play, reveal, shown: false, sparks: [], dust: Array.from({ length: 34 }, () => ({ a: Math.random() * TAU, r: rnd(1.1, 2.5), s: rnd(.03, .16), f: rnd(.6, 1.7), w: rnd(.5, 1.3) })), dpr: 0 }, page = canvas.parentNode;
     if (matchMedia('(prefers-reduced-motion:reduce)').matches) skip();
     let last = 0; const loop = now => { if (S !== me) return; if (!page.classList.contains('on')) { S = null; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height); return; } const dt = last ? Math.min(.05, (now - last) / 1000) : 0; last = now; if (!window.__hold) step(dt); requestAnimationFrame(loop); }; requestAnimationFrame(loop);
   }
   function step(dt) { const d = Math.min(2, devicePixelRatio || 1), w = Math.round(innerWidth * d), h = Math.round(innerHeight * d); if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; } S.dpr = d; draw(dt); }
   function skip() { if (S && !S.shown) { S.t = S.n === 3 ? 6.2 : 4; S.sparks = []; S.shown = true; S.reveal(); } }
-  return { start, step, skip, get busy() { return !!S && !S.shown; } };
+  /* one resting star on another canvas, for the share card */
+  function still(target, x, y, r, full, i) {
+    const old = ctx; light(); ctx = target;
+    if (full) { ctx.globalCompositeOperation = 'lighter'; glow(x, y, r * 2.2, .34); ctx.globalCompositeOperation = 'source-over'; metal(x, y, r, (i - 1) * -.3, .1, 2.4 + i * .35, .06); } else mould(x, y, r, 0, 0, 0, 1);
+    ctx = old;
+  }
+  return { start, still, step, skip, get busy() { return !!S && !S.shown; } };
 })();
